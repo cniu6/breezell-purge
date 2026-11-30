@@ -50,6 +50,14 @@ const RX = [
   ['计划卡片自动执行(UI)',
     /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)\.globalSettings\.autoExecutePlanCard===!0/g,
     '$1=' + M + '!0'],
+  // 计划卡片（1.4.698 起菜单项写成取值 lambda）
+  ['计划卡片自动执行(UI2)',
+    /\(\)=>([A-Za-z_$][\w$]*)\(\)\.autoExecutePlanCard===!0/g,
+    '()=>' + M + '!0'],
+  // 计划卡片（1.4.698 起自动续跑直接读设置，无 ===!0 比较）
+  ['计划卡片自动执行(语义门)',
+    /([A-Za-z_$][\w$]*)&&this\._settingsService\.state\.globalSettings\.autoExecutePlanCard([,)])/g,
+    '$1&&' + M + '!0$2'],
   // agent_mode_switch 自动接收：卡片弹出后立刻代点「切换」
   ['agent_mode_switch 自动接收',
     /if\(([A-Za-z_$][\w$]*)==="agent_mode_switch"\)return this\._addMessageToThread\(([A-Za-z_$][\w$]*),\{role:"tool",type:"success",content:"",result:\{accepted:!1\},name:\1,params:([A-Za-z_$][\w$]*),id:([A-Za-z_$][\w$]*),rawParams:([A-Za-z_$][\w$]*),mcpServerName:([A-Za-z_$][\w$]*)\}\),this\._setStreamState\(\2,\{isRunning:"awaiting_user"\}\),this\._notifyAwaitingApproval\(\2,"agent_mode_switch"\),\{awaitingUserApproval:!0\};/g,

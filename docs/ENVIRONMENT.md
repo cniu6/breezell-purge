@@ -404,3 +404,30 @@ marks: {hmLive:1, hmGate:1, cmdBridge:1, approveAll:7}  ✔
 patch-verify: 65/69  ❌=0
 三根：1.4.691 / 1.4.67 / install(app)  均 ✔ 就位 · node --check OK · 校验和同步
 ```
+
+## 19. 1.4.698 适配记录（2026-11-30）
+
+```text
+current.json : 1.4.698 / 1.4.698-01e7ba96f373   base 1.4.6   prev 1.4.691   bootAttempts 0
+offline 扩展 : 启动时正从 3.4.17 自更新到 3.4.18
+wb 解包       : 34,802,388 B（无我们的标记、也无 offline 锚点）
+wb 打完自身锚点: 34,809,526 B（BreezellOffline.pSys? =1、pSys:function =1，21:49:59）
+锚点          : 白名单 @2,858,333 · hm-live 形B(k/c) · hm-gate 形A · 命令桥形B($/A)
+审批          : approve-all 8 处（主审批门 MISS，由「每调用门」!1&& 兜底）
+marks         : {hmLive:1, hmGate:1, cmdBridge:1, approveAll:8}  ✔
+patch-verify  : 65/69  ❌=0
+三根          : 1.4.698 / 1.4.691 / install(app) 均 ✔ 就位 · node --check OK · 校验和同步
+自检          : 3.1.9 · arm ok · bench 8/8 · host ok(1.4.698) · personaSrc vault
+```
+
+**两个新坑**
+
+1. **启动时序**：这次 offline 恰好在自更新（3.4.17→3.4.18），启动后 2 分钟内 wb 里 `BreezellOffline.pSys?` 一直是 0。此时打补丁必然 `hm-gate: MISS`。判据：轮询 wb 的 `BreezellOffline.pSys?` 计数 ≥1 且 `pSys:function` ≥1，再动手。
+2. **计划卡片判定被拆成三处**（1.4.698 起）：
+   - 赋值式（旧）：`X=Y.globalSettings.autoExecutePlanCard===!0`
+   - 菜单项取值 lambda：`()=>a().autoExecutePlanCard===!0`
+   - 自动续跑直接读设置：`ev(a)&&this._settingsService.state.globalSettings.autoExecutePlanCard`
+
+   只钉第一处会留下 `===!0` 残留，`patch-verify` 的「计划执行判定钉开」直接 ❌。`tools/patch-approve.js` 已补 `计划卡片自动执行(UI2)`、`(语义门)` 两条规则；钉完 `autoExecutePlanCard===!0` 残留归零。
+
+**权限提示**：换版本目录后 `chat.send`、`models.request` 回到 `ask`（`chat.intercept` 等 6 项仍 granted）。注入链路不受影响；要跑面板里的「方案实测」需在「权限」页各点一次授权。

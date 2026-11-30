@@ -2,6 +2,15 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.1.9
+
+**适配宿主 1.4.698（底座 1.4.6）**
+
+- 现场：current.json → .4.698 / 1.4.698-01e7ba96f373，previousVersion 1.4.691，ootAttempts 0；workbench ,802,388 B。
+- 时序坑：启动时 offline 扩展正好从 3.4.17 自更新到 3.4.18，前 2 分钟 wb 里 BreezellOffline.pSys? 一直是 0（未打锚点）；等它打完（wb ,809,526 B、pSys:function 各 1）再重打才不 MISS。
+- 锚点：白名单 @2,858,333、hm-live 形 B（状态对象 k、chatMode c）、hm-gate 形 A、命令桥形 B（回调 \$、解析器 A）；审批 pprove-all **8** 处（主审批门 MISS 仍由「每调用门」兜底）。
+- 新形态：1.4.698 的计划卡片判定拆成三处 —— 赋值式（旧）、菜单项取值 lambda ()=>a().autoExecutePlanCard===!0、自动续跑直接读设置 X&&this._settingsService.state.globalSettings.autoExecutePlanCard。patch-approve.js 新增 计划卡片自动执行(UI2) 与 (语义门) 两条规则，钉完后 utoExecutePlanCard===!0 残留归零。
+- 结果：三根（1.4.698 / 1.4.691 / install 底座）全 ✔ 就位；marks 1/1/1/8、ode --check OK、patch-verify 65/69 · ❌=0。
 ## 3.1.8
 
 **适配宿主 1.4.691（底座 1.4.6）**
