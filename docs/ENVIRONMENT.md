@@ -431,3 +431,25 @@ patch-verify  : 65/69  ❌=0
    只钉第一处会留下 `===!0` 残留，`patch-verify` 的「计划执行判定钉开」直接 ❌。`tools/patch-approve.js` 已补 `计划卡片自动执行(UI2)`、`(语义门)` 两条规则；钉完 `autoExecutePlanCard===!0` 残留归零。
 
 **权限提示**：换版本目录后 `chat.send`、`models.request` 回到 `ask`（`chat.intercept` 等 6 项仍 granted）。注入链路不受影响；要跑面板里的「方案实测」需在「权限」页各点一次授权。
+## 20. 1.4.6991 适配记录（2026-12-02）
+
+| 项 | 值 |
+|---|---|
+| 宿主 | `1.4.6991 / 1.4.6991-afa00baefa74`（base 1.4.6，prev 1.4.698） |
+| 插件 | 3.1.10（supportedHost.tested 追加 1.4.6991） |
+| wb 大小 | 35,038,128 B（未打）→ 35,045,254 B（offline 自补丁后）→ 35,045,632 B（我们四个落点） |
+
+### 结构性变化
+- 模式链路重写：`setActiveMode` 全库 0 命中，`activeMode` 只剩配置键字符串；改为 `pluginMode` 字符串 + `zj`（构造 key）/ `poe`（解析）/ `YHe`（取 key）/ `Itn`（反解）辅助函数。
+- 选择回调变成 `Y=X=>{if(u.locked){…}let ue=A(X);G(ue?ue.base:X),ue&&t.pickPluginMode({key:zj(ue.pluginId,ue.id),base:ue.base})}`。
+
+### 新增形C（`tools/repatch-wb.js`）
+- **hm-live**：锚 `<j>=<fn>(<O>),<V>=<O>.unavailable?`，把原调用包成 IIFE 并写 `globalThis.BreezellOffline.__hm`（声明列表里只能放表达式）。
+- **命令桥**：锚 `<name>=<arg>=>{if(<obj>.locked){`，函数体首插 `ICommandService.executeCommand("bzlPurge.hostmode",…)`；服务访问器取锚点前 **9000** 字符内最后一个 `let <acc>=Wo()`（本例 `o`）。
+- **坑**：`Wo()` 是 React `useContext`，只能在渲染期调用；事件回调里现调会抛错。访问器与锚点距离 4,193 字符，4,000 字符窗口会漏。
+
+### 验收
+- `marks {whitelist:53, hmLive:1, hmGate:1, cmdBridge:1, approveAll:8}`
+- `patch-verify 65/69 ❌=0`；三根 `node --check OK`、checksums 已同步。
+- 重启后落点存活；selftest `3.1.10 · armWhy ok · bench 8/8 · host ok(1.4.6991) · personaSrc vault · personaLen 16833`。
+- `patch-approve` 的「主审批门」在本版 MISS 属正常：宿主改为 marker 覆盖的每调用门形态（`markers=8`）。
