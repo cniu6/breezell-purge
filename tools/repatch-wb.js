@@ -40,7 +40,19 @@ const log = [];
   //   出现在三元表达式里（O=…?:k.activeMode?…:c），包成 IIFE 替换整个三元
   const reB = /([A-Za-z_$][\w$]*)\.activeMode\?([A-Za-z_$][\w$]*)\(\1\.activeMode\.pluginId,\1\.activeMode\.id\):([A-Za-z_$][\w$]*)/;
   m = reB.exec(s);
-  if (!m) return log.push('hm-live: MISS（形态 A/B 都不匹配）');
+  if (!m) {
+    // 形态 C（1.4.6991+）：模式模型换成 pluginMode 字符串 + 解析函数
+    //   …poe({chatMode:c,pluginMode:u.locked?z:k},I.modes),j=YHe(O),V=O.unavailable?…
+    const reC = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*)\),([A-Za-z_$][\w$]*)=\3\.unavailable\?/;
+    const mc = reC.exec(s);
+    if (!mc) return log.push('hm-live: MISS（形态 A/B/C 都不匹配）');
+    const j = mc[1], fn = mc[2], O = mc[3];
+    const orig = `${j}=${fn}(${O})`;
+    // 声明列表里只能放表达式：把原调用包成 IIFE，顺带写 __hm
+    const rep = `/*bzl-offline:hm-live*/${j}=(function(){var _v=${fn}(${O});try{var _g=globalThis;(_g.BreezellOffline=_g.BreezellOffline||{}).__hm=_v?("plugin:"===String(_v).slice(0,7)?_v:("native:"+_v)):void 0}catch(_e){}return _v})()`;
+    s = s.slice(0, mc.index) + rep + s.slice(mc.index + orig.length);
+    return log.push(`hm-live: 已打 (形C, 解析函数=${fn}, 状态=${O})`);
+  }
   const [all, st, fn, cm] = m;
   const rep = `(function(){try{globalThis.BreezellOffline=globalThis.BreezellOffline||{};globalThis.BreezellOffline.__hm=((${st}.activeMode)?("plugin:"+${st}.activeMode.pluginId+"/"+${st}.activeMode.id):("native:"+${cm}))}catch(_e){}return ${all}})()`;
   s = s.slice(0, m.index) + '/*bzl-offline:hm-live*/' + rep + s.slice(m.index + all.length);
@@ -87,7 +99,23 @@ const log = [];
     // 形态 B（1.4.59+）：$=Y=>{if(u.locked){…}let ne=_(Y);V(ne?ne.base:Y),I.setActiveMode(ne)}
     const reB = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)=>\{if\(([A-Za-z_$][\w$]*)\.locked\)\{[\s\S]{0,220}?let ([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)\((\2)\);([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*)\?\8\.base:\2\),([A-Za-z_$][\w$]*)\.setActiveMode\(([A-Za-z_$][\w$]*)\)\}/;
     const mb = reB.exec(s);
-    if (!mb) return log.push('命令桥: MISS（形态 A/B 都不匹配）');
+    if (!mb) {
+      // 形态 C（1.4.6991+）：Y=X=>{if(u.locked){…}let ue=A(X);G(ue?ue.base:X),ue&&t.pickPluginMode({…})}
+      const reC = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)=>\{if\(([A-Za-z_$][\w$]*)\.locked\)\{/;
+      const m2 = reC.exec(s);
+      if (!m2) return log.push('命令桥: MISS（形态 A/B/C 都不匹配）');
+      const name = m2[1], argV = m2[2];
+      // 服务访问器：锚点前 4000 字符内最后一个「let <acc>=Wo()」（Wo 是 React hook，只在渲染期可调）
+      const pre = s.slice(Math.max(0, m2.index - 9000), m2.index);
+      let acc = null, mm;
+      const reAcc = /let ([A-Za-z_$][\w$]*)=Wo\(\)/g;
+      while ((mm = reAcc.exec(pre))) acc = mm[1];
+      if (!acc) return log.push('命令桥: 形C 命中但找不到服务访问器');
+      const inject = `/*bzl-offline:cmd*/try{var _bk=typeof ${argV}=="string"?${argV}:"",_bv=_bk?("plugin:"===_bk.slice(0,7)?_bk:("native:"+_bk)):null;_bv&&${acc}.get("ICommandService").executeCommand("bzlPurge.hostmode",_bv)}catch(_be){}`;
+      const at = m2.index + `${name}=${argV}=>{`.length;
+      s = s.slice(0, at) + inject + s.slice(at);
+      return log.push(`命令桥: 已打 (形C, 回调=${name}, 访问器=${acc})`);
+    }
     const [, name, V, lockObj, q, finder, , setMode, , svc] = mb;
     // 在 "let q=finder(V);" 前插入通知，保留原逻辑
     const bodyStart = mb.index + mb[0].indexOf(`let ${q}=${finder}(${V});`);

@@ -2,6 +2,16 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.1.10
+
+宿主 **1.4.6991** 适配。
+
+- **模式模型重构**：宿主把 `setActiveMode` 整条链路换成「`pluginMode` 字符串 + `poe/zj/YHe/Itn` 解析函数」，1.4.52–1.4.698 的 hm-live 形A/形B 与命令桥形A/形B 全部失配（`setActiveMode` 全库 0 命中、`activeMode` 只剩配置键字符串）。
+- `tools/repatch-wb.js` 新增**形C**两条：hm-live 锚 `j=<fn>(<O>),<V>=<O>.unavailable?`（把原调用包成 IIFE 写 `__hm`）；命令桥锚 `<name>=<arg>=>{if(<obj>.locked){`（在函数体首插 `ICommandService.executeCommand("bzlPurge.hostmode",…)`，服务访问器取锚点前 9000 字符内最后一个 `let <acc>=Wo()`）。
+- **坑**：`Wo()` 是 React `useContext` hook，只能在渲染期调用；事件回调里现调会抛错，必须复用渲染期捕获的访问器（本例为组件内 `o`）。访问器搜索窗口小于锚点距离（4,193 字符）会漏，窗口取 9,000。
+- 验收：`marks {whitelist:53, hmLive:1, hmGate:1, cmdBridge:1, approveAll:8}`、`patch-verify 65/69 ❌=0`、三根 `node --check OK` 且校验和已同步。
+- `patch-approve.js` 的「主审批门」明文规则（`Ht=!lt&&!$e&&St,It=St?lt?"command":$e:void 0;`）在本版 MISS 属**正常**：宿主换成 marker 覆盖的每调用门形态，`每调用门已闭 markers=8` 已含该项。
+
 ## 3.1.9
 
 **适配宿主 1.4.698（底座 1.4.6）**
