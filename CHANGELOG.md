@@ -1,3 +1,12 @@
+## 3.2.1 — 2026-12-07
+
+**回到 VS Code 内的面板。**
+
+- 3.2.0 把控制台搬进 Box 空间（`ui.spaces`），实测在用户环境里表现为独立窗口，不是想要的形态 ⇒ 撤回。
+- `contributes.breezell.ui.spaces` 整段移除；`bzlPurge.console` 恢复为直接 `openConsole()`（`createWebviewPanel`，在 VS Code 标签页内打开，重复点击复用已有面板）。
+- `spaceState()` 增加 `__hasSpaces()` 守卫：没有声明 spaces 时直接返回 false，不再向宿主推不存在的空间；`onDidOpenSurface` 的 `space:bzl/` 分支同样加守卫，保留给以后需要时启用。
+- 注入逻辑一行未改。
+
 # Changelog
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。

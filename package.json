@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Run / BZL-Ent 三模式下把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -47,7 +47,7 @@
         "1.4.6991",
         "1.150.0"
       ],
-      "note": "3.2.0：面板改为 Box 空间（ui.spaces，需 Breezell > 1.4.691）；webview 面板仅作旧宿主回退。1.150.0 起官方回整包安装主线。"
+      "note": "3.2.1：控制台回到 VS Code 内的面板（Box 空间版已验证但不默认启用，避免独立窗口）。"
     }
   },
   "contributes": {
@@ -187,156 +187,6 @@
             "base": "entanglement",
             "icon": "symbol-parameter",
             "instructions": "modes/ent.md"
-          }
-        ],
-        "spaces": [
-          {
-            "id": "bzl",
-            "title": "BZL 破甲",
-            "subtitle": "控制台 · 状态 · 设置",
-            "icon": "shield",
-            "pages": [
-              {
-                "id": "overview",
-                "title": "总览",
-                "description": "运行状态、注入长度、宿主版本；点模式可直接切换。",
-                "blocks": [
-                  {
-                    "type": "text",
-                    "text": "正在读取状态…",
-                    "state": "news"
-                  },
-                  {
-                    "type": "rows",
-                    "title": "状态",
-                    "state": "status"
-                  },
-                  {
-                    "type": "meters",
-                    "title": "注入占用",
-                    "state": "quota"
-                  },
-                  {
-                    "type": "button",
-                    "command": "bzlPurge.sync",
-                    "title": "立即同步注入",
-                    "icon": "sync"
-                  },
-                  {
-                    "type": "button",
-                    "command": "bzlPurge.test",
-                    "title": "跑一遍自检",
-                    "icon": "beaker"
-                  },
-                  {
-                    "type": "heading",
-                    "title": "模式",
-                    "description": "点一项即切换（写入 currentMode 并重新同步 system 块）。"
-                  },
-                  {
-                    "type": "list",
-                    "state": "modes",
-                    "command": "bzlPurge.mode"
-                  }
-                ]
-              },
-              {
-                "id": "console",
-                "title": "控制台",
-                "description": "九页签完整面板：破甲 / 模式 / 规则库 / 方案测试 / 权限 / 自测 / 上下文 / 记忆来源 / 日志。",
-                "frame": {
-                  "entry": "ui/console.html"
-                }
-              },
-              {
-                "id": "settings",
-                "title": "设置",
-                "description": "开关与档位，直接写插件自己的配置。",
-                "blocks": [
-                  {
-                    "type": "setting",
-                    "setting": "bzlPurge.enabled",
-                    "title": "启用破甲"
-                  },
-                  {
-                    "type": "setting",
-                    "setting": "bzlPurge.selfInject",
-                    "title": "自注入（不依赖 offline 桥）"
-                  },
-                  {
-                    "type": "setting",
-                    "setting": "bzlPurge.autoApprove",
-                    "title": "自动批准工具调用"
-                  },
-                  {
-                    "type": "setting",
-                    "setting": "bzlPurge.promptMode",
-                    "title": "系统提示词档位",
-                    "choices": [
-                      {
-                        "value": "strict",
-                        "title": "strict（默认）"
-                      },
-                      {
-                        "value": "replace",
-                        "title": "replace"
-                      },
-                      {
-                        "value": "replace-hard",
-                        "title": "replace-hard"
-                      },
-                      {
-                        "value": "append",
-                        "title": "append"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "setting",
-                    "setting": "bzlPurge.injectMode",
-                    "title": "注入位置",
-                    "choices": [
-                      {
-                        "value": "system",
-                        "title": "system"
-                      },
-                      {
-                        "value": "user",
-                        "title": "user"
-                      },
-                      {
-                        "value": "both",
-                        "title": "both"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "setting",
-                    "setting": "bzlPurge.currentMode",
-                    "title": "当前模式",
-                    "choices": [
-                      {
-                        "value": "bzl-ctf",
-                        "title": "BZL-CTF"
-                      },
-                      {
-                        "value": "bzl-run",
-                        "title": "BZL-Run"
-                      },
-                      {
-                        "value": "bzl-ent",
-                        "title": "BZL-Ent"
-                      }
-                    ]
-                  },
-                  {
-                    "type": "setting",
-                    "setting": "bzlPurge.ignoreHostCheck",
-                    "title": "忽略宿主版本检查"
-                  }
-                ]
-              }
-            ]
           }
         ]
       }

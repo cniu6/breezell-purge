@@ -442,8 +442,19 @@ async function autoApprove() {
 // ── v3.2.0：Box 空间（contributes.breezell.ui.spaces）状态推送 ──
 // 块的 state 名与 package.json 里 spaces[0].pages[0].blocks[].state 对应。
 const SPACE_ID = 'bzl';
+let __spaceDecl = null;
+function __hasSpaces() {
+  if (__spaceDecl !== null) return __spaceDecl;
+  try {
+    const pk = require('../package.json');
+    const sp = pk && pk.contributes && pk.contributes.breezell && pk.contributes.breezell.ui && pk.contributes.breezell.ui.spaces;
+    __spaceDecl = !!(sp && sp.length);
+  } catch (e) { __spaceDecl = false; }
+  return __spaceDecl;
+}
 let __spaceTimer = null;
 function spaceState() {
+  try { if (!__hasSpaces()) return false; } catch (e) { return false; }
   const b = B();
   if (!b || !b.ui || typeof b.ui.setState !== 'function') return false;
   const h = hostCompat();
@@ -600,7 +611,7 @@ function activate(ctx) {
 
   try {
     ctx.subscriptions.push(B() && B().ui.onDidOpenSurface(ev => {
-      if (/^space:bzl\//.test(String(ev.surfaceId || ''))) {
+      if (/^space:bzl\//.test(String(ev.surfaceId || '')) && __hasSpaces()) {
         try { ensureHost(); } catch (e) { log('ensureHost ' + e); }
         try { __host && __host.attach && __host.attach(ev); } catch (e) { log('attach ' + e); }
         try { spaceState(); } catch (e) { }
@@ -627,15 +638,7 @@ function activate(ctx) {
     vscode.window.showInformationMessage('BZL 破甲：' + (on ? '已启用（system+用户侧+自动放行）' : '已关闭'));
   }));
 
-  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.console', async () => {
-    const b = B();
-    if (b && b.ui && typeof b.ui.setState === 'function') {
-      try { spaceState(); } catch (e) { }
-      vscode.window.showInformationMessage('BZL 破甲：控制台在 Box › 左侧空间切换器 ›「BZL 破甲」› 控制台');
-      return;
-    }
-    try { openConsole(); } catch (e) { vscode.window.showErrorMessage('打开控制台失败：' + (e && e.message)); }
-  }));
+  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.console', async () => { try { openConsole(); } catch (e) { vscode.window.showErrorMessage('打开控制台失败：' + (e && e.message)); } }));
 
   ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.mode', async (arg) => {
     const items = PR.MODES.map(m => ({ label: m.title, description: m.base + ' · ' + (m.id === currentMode() ? '当前' : ''), id: m.id }));
