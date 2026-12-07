@@ -21,11 +21,26 @@ const log = m => console.log('[bzl-purge] ' + m);
 
 function appDataDir() { try { return path.join(process.env.APPDATA || '', 'Breezell'); } catch (e) { return ''; } }
 function hostRuntimeInfo() {
+  // 1.150.0 起官方回到「整包安装」主线：hot-runtime/current.json 可能 version/dir 皆空
+  // ⇒ 回退读安装底座 resources/app/package.json 的 version，否则 hostCompat 会误判 unknown。
+  let j = {}, err = null;
   try {
     const f = path.join(appDataDir(), 'hot-runtime', 'current.json');
-    const j = JSON.parse(fs.readFileSync(f, 'utf8')) || {};
-    return { version: j.version || null, dir: j.dir || null, base: j.baseVersion || null };
-  } catch (e) { return { version: null, dir: null, base: null, error: String((e && e.message) || e) }; }
+    j = JSON.parse(fs.readFileSync(f, 'utf8')) || {};
+  } catch (e) { err = String((e && e.message) || e); }
+  if (j.version) return { version: j.version, dir: j.dir || null, base: j.baseVersion || null, source: 'hot' };
+  let baseVer = null, baseDir = null;
+  try {
+    const exe = process.execPath || '';
+    const installRoot = exe ? path.dirname(exe) : null;
+    if (installRoot) {
+      const appDir = path.join(installRoot, 'resources', 'app');
+      const pkg = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8')) || {};
+      baseVer = pkg.version || null;
+      baseDir = appDir;
+    }
+  } catch (e2) { err = err || String((e2 && e2.message) || e2); }
+  return { version: baseVer, dir: baseDir, base: j.baseVersion || null, source: 'install', error: err || null };
 }
 
 function verCmp(a, b) {

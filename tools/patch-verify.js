@@ -21,10 +21,11 @@ for(const r of roots){
 
   add(r.name,'wb 白名单含 entanglement', /\["normal","plan","analyze","agent","entanglement"\]/.test(wb));
   add(r.name,'wb hm-live 模式同步', wb.includes('/*bzl-offline:hm-live*/'));
-  add(r.name,'wb hm-gate 按模式门控', wb.includes('/*bzl-offline:hm-gate*/'));
-  add(r.name,'wb 门控含 bzl-purge 判定', /bzl-purge"\)<0\)return/.test(wb));
-  add(r.name,'wb pSys 调用点', /\.pSys\?[A-Za-z_$][\w$]*\.pSys\(/.test(wb) || /BreezellOffline\.pSys/.test(wb));
-  add(r.name,'wb pVars 钩子', wb.includes('pVars:function'));
+  const hasBridge=wb.includes('pSys:function');
+  add(r.name,'wb hm-gate 按模式门控', hasBridge?wb.includes('/*bzl-offline:hm-gate*/'):null, hasBridge?'':'offline 桥未注入（该版本 offline 未适配）');
+  add(r.name,'wb 门控含 bzl-purge 判定', hasBridge?/bzl-purge"\)<0\)return/.test(wb):null, hasBridge?'':'同上');
+  add(r.name,'wb pSys 调用点', hasBridge?(/\.pSys\?[A-Za-z_$][\w$]*\.pSys\(/.test(wb) || /BreezellOffline\.pSys/.test(wb)):null, hasBridge?'':'同上');
+  add(r.name,'wb pVars 钩子', hasBridge?wb.includes('pVars:function'):null, hasBridge?'':'同上');
   add(r.name,'wb 命令桥 → 插件', /bzlPurge\.hostmode/.test(wb), 'hits='+(wb.match(/bzlPurge\.hostmode/g)||[]).length);
   add(r.name,'wb 审批: 每调用门已闭', /approve-all\*\/!1&&/.test(wb), 'markers='+(wb.match(/bzl-offline:approve-all/g)||[]).length);
   const hasBatch = /globalSettings\.autoApprove\[[A-Za-z_$][\w$]*\]\)(return|\{)/.test(wb);

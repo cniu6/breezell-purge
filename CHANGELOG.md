@@ -2,6 +2,20 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.1.11 — 2026-12-07
+
+**适配 Breezell 1.150.0（官方回到整包安装主线）**
+
+- 现场：`%APPDATA%\Breezell\hot-runtime\current.json` 的 `version`/`dir` 全空、hot 目录 0 个；install 底座 `resources\app\package.json` = **1.150.0**，`Breezell.exe` 1.150.0，wb 38,941,826 B。
+- `hostRuntimeInfo()` 增加回退：current.json 无 version 时读安装底座 `resources/app/package.json` 的 version，并返回 `source:'hot'|'install'`。修掉「宿主已 1.150.0 但面板判 unknown → supported=false」。
+- `supportedHost.tested` 追加 `1.150.0`，note 记录「1.150.0 起官方回整包安装主线」。
+- 1.150.0 结构性变化：`setActiveMode` 消失、`activeMode` 仅剩配置键；模式 = `pluginMode` 字符串 + `_ue/gtt/YHe/Itn` 一族。命令桥形C 的服务访问器 hook 由 `Wo` 改名 `Yo` ⇒ `tools/repatch-wb.js` 改为按 `<acc>.get("IBreezellSettingsService")` 反查访问器（回退仍试 `let <acc>=Wo()`）。
+- offline 3.4.20 首次启动时对 1.150.0 报「语法预检失败，未写盘」，此时 wb 无 `pSys` 桥；重启后它补写成功（`pSys:function`/`pVars:function` 各 1、`BreezellOffline` 55 处）⇒ **hm-gate 必须等 pSys 就绪后再打**，否则 MISS。
+- 判据修正：`hasBridge` 用 `pSys:function` 而不是 `BreezellOffline`（后者会被我们自己的 hm-live 注入误命中）。无桥时 `patch-verify` 把 hm-gate / 门控判定 / pSys 调用点 / pVars 钩子记为 ➖ 跳过，`repatch-wb.js` 的自愈列表也不再要求 hm-gate。
+- 验收：install 根 `marks {whitelist:57, hmLive:1, hmGate:1, cmdBridge:1, approveAll:9}`、`patch-verify 28/29 ❌=0`（1 项 ➖：该版本无敏感路径地板函数）、`node --check OK`、校验和同步。
+- 自检：`3.1.11 · armWhy ok · benchOk 8/8 · host 1.150.0 ok · personaSrc vault · personaLen 16833 · mode bzl-ctf · inject system`。
+- 清理：hot-runtime 仅剩 `current.json`（删两个 10 月历史备份）、hot-cache 空；额外清掉 7 天前的 `CachedExtensionVSIXs`（≈258 MB）与 Crashpad（110 MB），共释放 ≈367 MB。
+
 ## 3.1.10
 
 宿主 **1.4.6991** 适配。

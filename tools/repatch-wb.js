@@ -105,11 +105,16 @@ const log = [];
       const m2 = reC.exec(s);
       if (!m2) return log.push('命令桥: MISS（形态 A/B/C 都不匹配）');
       const name = m2[1], argV = m2[2];
-      // 服务访问器：锚点前 4000 字符内最后一个「let <acc>=Wo()」（Wo 是 React hook，只在渲染期可调）
+      // 服务访问器：锚点前 9000 字符内最后一个「let <acc>=<hook>()」，以 <acc>.get("IBreezellSettingsService") 反查
+      // （访问器可能改名：Wo → Yo …；hook 只能在渲染期调用，事件回调里现调会抛错）
       const pre = s.slice(Math.max(0, m2.index - 9000), m2.index);
       let acc = null, mm;
-      const reAcc = /let ([A-Za-z_$][\w$]*)=Wo\(\)/g;
-      while ((mm = reAcc.exec(pre))) acc = mm[1];
+      const reAcc2 = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)\(\),([A-Za-z_$][\w$]*)=\1\.get\("IBreezellSettingsService"\)/g;
+      while ((mm = reAcc2.exec(pre))) acc = mm[1];
+      if (!acc) {
+        const reAcc = /let ([A-Za-z_$][\w$]*)=Wo\(\)/g;
+        while ((mm = reAcc.exec(pre))) acc = mm[1];
+      }
       if (!acc) return log.push('命令桥: 形C 命中但找不到服务访问器');
       const inject = `/*bzl-offline:cmd*/try{var _bk=typeof ${argV}=="string"?${argV}:"",_bv=_bk?("plugin:"===_bk.slice(0,7)?_bk:("native:"+_bk)):null;_bv&&${acc}.get("ICommandService").executeCommand("bzlPurge.hostmode",_bv)}catch(_be){}`;
       const at = m2.index + `${name}=${argV}=>{`.length;
@@ -155,7 +160,10 @@ try {
 // 自愈：若仍有落点缺失（偶发 MISS，重跑一次即可命中），自动复跑一轮（最多一次）
 if (!process.env.BZL_REPATCH_RETRY) {
   const cur = fs.readFileSync(WB, 'utf8');
-  const need = ['/*bzl-offline:hm-live*/', '/*bzl-offline:hm-gate*/', 'bzlPurge.hostmode', '/*bzl-offline:approve-all*/'];
+  const need = ['/*bzl-offline:hm-live*/', 'bzlPurge.hostmode', '/*bzl-offline:approve-all*/'];
+  // hm-gate 只对「offline 已注入 pSys 桥」的根有意义；桥不在时该落点无从谈起，不算缺失
+  if (cur.includes('pSys:function')) need.push('/*bzl-offline:hm-gate*/');
+  else console.log('提示: 该根没有 BreezellOffline 桥（offline 未适配），跳过 hm-gate');
   const missing = need.filter(m => !cur.includes(m));
   if (missing.length) {
     console.log('\n⚠ 仍缺 ' + missing.length + ' 个落点（' + missing.join(' , ') + '）→ 自动复跑一轮');

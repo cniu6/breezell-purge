@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Run / BZL-Ent 三模式下把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.1.10",
+  "version": "3.1.11",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -39,15 +39,15 @@
         "1.4.54",
         "1.4.55",
         "1.4.59",
-        "1.4.63",
         "1.4.64",
         "1.4.66",
         "1.4.67",
         "1.4.691",
         "1.4.698",
-        "1.4.6991"
+        "1.4.6991",
+        "1.150.0"
       ],
-      "note": "宿主热更新会换 workbench；2.x 桥注入的四个补丁需用 tools/repatch-wb.js 重打，审批全放行用 tools/patch-approve.js"
+      "note": "1.150.0 起官方回到整包安装主线（hot-runtime 为空）；该版 offline 尚未适配，pSys 门控自动跳过，自注入短路仍然生效"
     }
   },
   "contributes": {

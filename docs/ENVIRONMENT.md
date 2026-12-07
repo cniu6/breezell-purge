@@ -453,3 +453,29 @@ patch-verify  : 65/69  ❌=0
 - `patch-verify 65/69 ❌=0`；三根 `node --check OK`、checksums 已同步。
 - 重启后落点存活；selftest `3.1.10 · armWhy ok · bench 8/8 · host ok(1.4.6991) · personaSrc vault · personaLen 16833`。
 - `patch-approve` 的「主审批门」在本版 MISS 属正常：宿主改为 marker 覆盖的每调用门形态（`markers=8`）。
+
+## 21. 1.150.0 适配记录（2026-12-07）
+
+| 项 | 值 |
+|---|---|
+| install 底座 | `C:\Users\Administrator\AppData\Local\Programs\Breezell\resources\app` · version **1.150.0** |
+| Breezell.exe | ProductVersion 1.150.0（mtime 2026/12/7 02:44） |
+| workbench.desktop.main.js | 38,941,826 B → 打完补丁 ≈38,942,1xx B |
+| hot-runtime | `current.json` 的 version/dir 皆空；目录 0 个（官方回到整包安装主线） |
+| 扩展 | `cniu6.breezell-purge-3.1.11`、`local.breezell-offline-3.4.20` |
+
+### 结构性变化
+
+- `setActiveMode` 全库 0 命中；`activeMode` 仅剩配置键 `breezell.plugins.activeMode`。
+- 模式模型：`_ue({chatMode,pluginMode},modes)` → `gtt(W)` 取 key；选择回调 `Z=X=>{if(l.locked){…}let le=D(X);j(le?le.base:X),le&&t.pickPluginMode({key:VQ(le.pluginId,le.id),base:le.base})}`。
+- 服务访问器 hook 由 `Wo()` 改名 `Yo()`：组件 `Y_l=({className:n})=>{let o=Yo(),e=o.get("IBreezellSettingsService"),…}`。
+
+### 打补丁顺序（重要）
+
+1. 启动一次 Breezell，等 offline 把 `pSys`/`pVars` 写进 wb（判据：`pSys:function` ≥1 且 `pVars:function` ≥1）。1.150.0 首次启动 offline 报「语法预检失败，未写盘」，需再重启一次。
+2. `node tools/repatch-wb.js "<install>/resources/app"`（形C hm-live + 形C 命令桥 + 形A hm-gate）。
+3. `node tools/patch-verify.js` → 期望 `28/29 ❌=0`。
+
+### 判据陷阱
+
+- 不能用 `BreezellOffline` 是否存在判断「桥就绪」——我们自己的 hm-live 注入也含该字符串；要用 `pSys:function`。
