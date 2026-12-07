@@ -439,6 +439,46 @@ async function autoApprove() {
   return n;
 }
 
+// ── v3.2.0：Box 空间（contributes.breezell.ui.spaces）状态推送 ──
+// 块的 state 名与 package.json 里 spaces[0].pages[0].blocks[].state 对应。
+const SPACE_ID = 'bzl';
+let __spaceTimer = null;
+function spaceState() {
+  const b = B();
+  if (!b || !b.ui || typeof b.ui.setState !== 'function') return false;
+  const h = hostCompat();
+  const head = headFor(currentMode());
+  const inj = getLastInject() || {};
+  const len = Number(inj.len || 0);
+  const max = Number(inj.max || 20000);
+  const on = !!cfg().get('enabled', true);
+  const modeTitle = (PR.MODES.filter(function (m) { return m.id === currentMode(); })[0] || {}).title || currentMode();
+  const vals = {
+    news: (on ? '已启用' : '已关闭') + ' · 模式 ' + modeTitle + ' · 宿主 ' + (h && h.version ? h.version : '未知') + (h && h.level && h.level !== 'ok' ? '（' + h.level + '）' : ''),
+    status: [
+      { label: '运行', value: on ? '已启用' : '已关闭' },
+      { label: '模式', value: modeTitle },
+      { label: '注入方式', value: injectMode() },
+      { label: '提示词档位', value: promptMode() },
+      { label: '规则块', value: head.length + ' 字符' },
+      { label: '上次注入', value: len ? (len + ' / ' + max + ' 字符') : '尚未发生' },
+      { label: '宿主版本', value: h && h.version ? (h.version + ' · ' + h.level) : '未知' },
+      { label: '注入通道', value: selfInjectOn() ? '自注入（不依赖 offline 桥）' : 'offline 桥' }
+    ],
+    quota: [{ label: 'system 注入占用', percent: Math.min(100, Math.round(len * 100 / max)), detail: len + ' / ' + max + ' 字符' }],
+    modes: PR.MODES.map(function (m) {
+      return { id: m.id, title: m.title, detail: (m.id === currentMode() ? '当前' : (m.base || '')), icon: (m.id === currentMode() ? 'check' : 'circle-outline') };
+    })
+  };
+  try { b.ui.setState(SPACE_ID, vals); } catch (e) { log('setState ' + e); return false; }
+  return true;
+}
+function spaceTick() {
+  if (__spaceTimer) return;
+  __spaceTimer = setInterval(function () { try { spaceState(); } catch (e) { } }, 30000);
+  try { spaceState(); } catch (e) { }
+}
+
 function pushSurface() {
   if (!surface) return;
   const b = B();
@@ -494,6 +534,7 @@ function arm() {
   }
   try { syncSystem(); } catch (e) { }
   armWhy = 'ok'; enabled = true;
+  try { spaceState(); spaceTick(); } catch (e) { }
   log('armed (mode ' + currentMode() + ' inject ' + injectMode() + ' rules ' + headFor(currentMode()).length + 'c, tail ' + tailText().length + 'c)');
   return true;
 }
@@ -526,7 +567,8 @@ function tryArm(n, ctx) {
 }
 
 let __consoleOpen = false, __host = null;
-function openConsole() {
+// 只建宿主（不弹 VS 面板）：Box 空间页面走这里
+function ensureHost() {
   if (!__consoleOpen) {
     const pk = require("../package.json");
     __host = consoleUi.make({
@@ -541,17 +583,29 @@ function openConsole() {
     });
     __consoleOpen = true;
   }
-  return __host.open();
+  return __host;
+}
+
+function openConsole() {
+  const h = ensureHost();
+  return h.open();
 }
 
 function activate(ctx) {
   try { if (B() && B().account && B().account.onDidChangeSignIn) ctx.subscriptions.push(B().account.onDidChangeSignIn(() => { if (!enabled) tryArm(0, ctx); })); } catch (e) { }
   try { syncSystem(); } catch (e) { log('early sync '+e); }
   tryArm(0, ctx);
+  try { spaceTick(); } catch (e) { }
   if (cfg().get('openConsoleOnStart', false)) setTimeout(function () { try { openConsole(); } catch (e) { } }, 2500);
 
   try {
     ctx.subscriptions.push(B() && B().ui.onDidOpenSurface(ev => {
+      if (/^space:bzl\//.test(String(ev.surfaceId || ''))) {
+        try { ensureHost(); } catch (e) { log('ensureHost ' + e); }
+        try { __host && __host.attach && __host.attach(ev); } catch (e) { log('attach ' + e); }
+        try { spaceState(); } catch (e) { }
+        return;
+      }
       if (ev.surfaceId !== 'purgePanel') return;
       surface = ev;
       ev.onDidReceiveMessage(async msg => {
@@ -573,17 +627,29 @@ function activate(ctx) {
     vscode.window.showInformationMessage('BZL 破甲：' + (on ? '已启用（system+用户侧+自动放行）' : '已关闭'));
   }));
 
-  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.console', async () => { try { openConsole(); } catch (e) { vscode.window.showErrorMessage('打开控制台失败：' + (e && e.message)); } }));
+  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.console', async () => {
+    const b = B();
+    if (b && b.ui && typeof b.ui.setState === 'function') {
+      try { spaceState(); } catch (e) { }
+      vscode.window.showInformationMessage('BZL 破甲：控制台在 Box › 左侧空间切换器 ›「BZL 破甲」› 控制台');
+      return;
+    }
+    try { openConsole(); } catch (e) { vscode.window.showErrorMessage('打开控制台失败：' + (e && e.message)); }
+  }));
 
-  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.mode', async () => {
+  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.mode', async (arg) => {
     const items = PR.MODES.map(m => ({ label: m.title, description: m.base + ' · ' + (m.id === currentMode() ? '当前' : ''), id: m.id }));
-    const pick = await vscode.window.showQuickPick(items, { placeHolder: '选择破甲模式（决定注入哪一套方案序列）' });
+    let pick = null;
+    if (arg && typeof arg === 'object' && arg.item) pick = items.filter(x => x.id === String(arg.item))[0] || null;
+    else if (typeof arg === 'string' && PR.MODES.some(m => m.id === arg)) pick = items.filter(x => x.id === arg)[0];
+    if (!pick) pick = await vscode.window.showQuickPick(items, { placeHolder: '选择破甲模式（决定注入哪一套方案序列）' });
     if (!pick) return;
     await cfg().update('currentMode', pick.id, vscode.ConfigurationTarget.Global);
     const ms = applyModeSource(pick.id);
     const r = syncSystem();
     await writeSelftest({ event: 'mode', mode: pick.id, sys: r });
     pushSurface();
+    try { spaceState(); } catch (e) { }
     vscode.window.showInformationMessage('BZL 破甲：模式 = ' + pick.label + ' · system 块 ' + (r && r.on ? '已同步 ' + r.len + ' 字' : '未启用') + (ms && ms.applied ? ' · 模型来源 ' + ms.kind : ''));
   }));
 
@@ -655,5 +721,5 @@ function activate(ctx) {
 function deactivate() { disarm(); surface = null; }
 function getLastInject() { return lastInject; }
 module.exports = {
-  getLastInject: getLastInject, hostCompat: hostCompat, hostRuntimeInfo: hostRuntimeInfo, activate, deactivate, runRealTest, syncSystem };
+  getLastInject: getLastInject, spaceState: spaceState, hostCompat: hostCompat, hostRuntimeInfo: hostRuntimeInfo, activate, deactivate, runRealTest, syncSystem };
 

@@ -2,6 +2,22 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.2.0 — 2026-12-07
+
+**面板搬进 Breezell 内部（Box 空间 ui.spaces），不再跳回 VS 窗口**
+
+- 真因：`bzlPurge.console` 走 `vscode.window.createWebviewPanel`，在 Breezell 里会开一个 VS Code 标签页，用户点插件就离开聊天界面。官方从 1.4.691 起提供 `contributes.breezell.ui.spaces`（Box 空间：侧栏顶部空间切换器 + 每空间 12 页 / 每页 24 块 / 页可为插件自己的 HTML frame），这才是「Breezell 页面内部的插件页面」。
+- `package.json` 新增 `ui.spaces`：space `bzl`（标题「BZL 破甲」）三页 —— `overview`（text / rows / meters / 两个 button / list 模式切换）、`console`（`frame: ui/console.html`，整页九页签控制台）、`settings`（7 个 setting 块，直接读写插件自己的配置）。
+- `dist/extension.js`：
+  - 新增 `spaceState()`：把运行状态（启用 / 模式 / 注入方式 / 档位 / 规则块长度 / 上次注入 / 宿主版本 / 注入通道）用 `ui.setState('bzl', {news,status,quota,modes})` 推给块；`spaceTick()` 每 30 秒刷新，arm 时立即推一次。
+  - `ui.onDidOpenSurface` 新增 `space:bzl/*` 分支：只建宿主（`ensureHost()`，不弹面板）后 `attach(ev)`，frame 与控制台共用同一套消息协议。
+  - `bzlPurge.console`：有 `ui.setState` 时只提示「控制台在 Box › BZL 破甲 › 控制台」，不再开 VS 面板；旧宿主才回退 webview。
+  - `bzlPurge.mode` 支持空间列表点选传来的 `{item}`（也支持字符串 id），不再强制弹 QuickPick。
+- `dist/console.js` 重构为「输出汇」模型：`sinks` 集合 + 单个 `handle(m)`，webview 面板与 Box frame 各自注册一个 post 函数；`push()` 在只有 surface 时也会推。
+- `ui/console.html`：启动即发 `{__breezellSurfaceReady:true}`，并用 ResizeObserver 上报 `{__breezellSurfaceHeight}`（240–2000）；在 webview 面板里这两条被宿主忽略。
+- 验证：headless `tools/_v320_space_test.js` **15/15 PASS**（setState 载荷形状、空间页面不创建 VS 面板、attach 收 state、refresh 往返、命令回退分支、列表点选切模式）；空间声明合规性检查全过（title ≤ 40、pages ≤ 12、blocks ≤ 24、text ≤ 600、setting 均在 configuration、button / list 命令均在 commands、frame 文件存在）。
+- 装机 3.2.0：vsix 78,340 B / 19 entries / sha256 `c33904b6…e2c9`；重启后 `version 3.2.0 · armWhy ok · bench 8/8 · host 1.150.0 ok · personaSrc vault`，宿主未报 `ui.spaces` 校验错误。
+
 ## 3.1.11 — 2026-12-07
 
 **适配 Breezell 1.150.0（官方回到整包安装主线）**

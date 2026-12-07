@@ -265,6 +265,21 @@
 
 <script>
 const vscode = acquireVsCodeApi();
+// 在 Breezell 内嵌 surface（Box 空间 / 页面）里运行时，先报就绪再按需报高度；
+// 在普通 webview 面板里这两条消息被宿主忽略，无副作用。
+let __surfaceReady = false;
+function __surfacePing() {
+  if (__surfaceReady) return;
+  __surfaceReady = true;
+  try { vscode.postMessage({ __breezellSurfaceReady: true }); } catch (e) { }
+  try {
+    new ResizeObserver(function () {
+      const h = Math.max(240, Math.min(2000, Math.ceil(document.documentElement.scrollHeight)));
+      try { vscode.postMessage({ __breezellSurfaceHeight: h }); } catch (e) { }
+    }).observe(document.body);
+  } catch (e) { }
+}
+try { __surfacePing(); } catch (e) { }
 const $ = id => document.getElementById(id);
 let ST = null, BENCH = null;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

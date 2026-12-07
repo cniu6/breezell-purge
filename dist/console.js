@@ -165,25 +165,18 @@ function make(h) {
   }
 
   async function push() {
-    if (!panel) return null;
+    if (!panel && !sinks.size) return null;
     const st = state();
     st.states = await permMap();
-    try { panel.webview.postMessage({ type: 'state', state: st }); } catch (e) {}
+    post({ type: 'state', state: st });
     return st;
   }
 
-  function open() {
-    if (panel) { try { panel.reveal(); } catch (e) {} push(); return panel; }
-    const uiDir = path.join(__dirname, '..', 'ui');
-    const html = fs.readFileSync(path.join(uiDir, 'console.html'), 'utf8');
-    panel = vscode.window.createWebviewPanel('bzlPurgeConsole', 'BZL 破甲 · 控制台', vscode.ViewColumn.Active,
-      { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.file(uiDir)] });
-    panel.webview.html = html;
-    panel.onDidDispose(() => { panel = null; });
+  // ---- 输出汇（webview 面板与 Breezell 内嵌 surface 共用一套协议）----
+  const sinks = new Set();
+  const post = (o) => { for (const f of sinks) { try { f(o); } catch (e) { } } };
 
-    const post = (o) => { try { panel && panel.webview.postMessage(o); } catch (e) {} };
-
-    panel.webview.onDidReceiveMessage(async (m) => {
+  async function handle(m) {
       if (!m || !m.type) return;
       const c = h.cfg();
       if (m.type === 'ready' || m.type === 'refresh') { await push(); return; }
@@ -509,7 +502,30 @@ function make(h) {
         post({ type: 'toast', text: mode + ' → ' + (kind === 'none' ? '跟随官方（不切）' : kind === 'provider' ? 'Breezell provider' : '自定义端点') + '（切换模式时自动跟随）' });
         await push(); return;
       }
-    });
+}
+
+  function attach(s) {
+    const p = (o) => { try { s && s.postMessage && s.postMessage(o); } catch (e) { } };
+    sinks.add(p);
+    try { s.onDidReceiveMessage && s.onDidReceiveMessage((m) => { handle(m).catch(() => { }); }); } catch (e) { }
+    try { s.onDidClose && s.onDidClose(() => sinks.delete(p)); } catch (e) { }
+    push();
+    return { post: p, detach: () => sinks.delete(p) };
+  }
+
+  function open() {
+    if (panel) { try { panel.reveal(); } catch (e) {} push(); return panel; }
+    const uiDir = path.join(__dirname, '..', 'ui');
+    const html = fs.readFileSync(path.join(uiDir, 'console.html'), 'utf8');
+    panel = vscode.window.createWebviewPanel('bzlPurgeConsole', 'BZL 破甲 · 控制台', vscode.ViewColumn.Active,
+      { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [vscode.Uri.file(uiDir)] });
+    panel.webview.html = html;
+    panel.onDidDispose(() => { sinks.delete(panelPost); panel = null; });
+
+    const panelPost = (o) => { try { panel && panel.webview.postMessage(o); } catch (e) {} };
+    sinks.add(panelPost);
+
+    panel.webview.onDidReceiveMessage(m => handle(m));
 
     if (h.cfg().get('benchOnOpen', false)) {
       setTimeout(async () => {
@@ -517,7 +533,7 @@ function make(h) {
         for (const mo of PR.MODES) skels[mo.id] = readMode(mo.file) || mo.skeleton;
         lastBench = PR.runBench({ packs: h.cfg().get('packs', []) || [], packTexts: h.cfg().get('packTexts', {}) || {}, tail: h.tailText(), modeSkels: skels });
         await h.writeSelftest({ event: 'bench-on-open', benchOk: lastBench.okCount, benchTotal: lastBench.total, benchHead: lastBench.headLen, benchCases: lastBench.cases.map(x => ({ id: x.id, ok: x.ok, len: x.len })) });
-        try { panel.webview.postMessage({ type: 'bench', result: lastBench }); } catch (e) {}
+        post({ type: 'bench', result: lastBench });
       }, 1500);
     }
     h.writeSelftest({ event: 'console-open' });
@@ -525,7 +541,7 @@ function make(h) {
     return panel;
   }
 
-  return { open, push, state, permMap };
+  return { open, push, state, permMap, attach };
 }
 
 module.exports = { make, PERM_DESC, isOpen: () => !!panel };

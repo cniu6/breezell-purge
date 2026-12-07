@@ -479,3 +479,51 @@ patch-verify  : 65/69  ❌=0
 ### 判据陷阱
 
 - 不能用 `BreezellOffline` 是否存在判断「桥就绪」——我们自己的 hm-live 注入也含该字符串；要用 `pSys:function`。
+
+## 22. 插件页面进 Breezell 内部（3.2.0，ui.spaces）
+
+### 官方能力对照（1.150.0 实测）
+
+| 能力 | 是否「Breezell 页面内部」 | 采用 |
+|---|---|---|
+| `ui.pages`（slot `chat.input.above` 等） | 是，但是窄条 | 保留 `purgePanel` 旧入口 |
+| **`ui.spaces`（Box 空间）** | **是，整页 + 侧栏 + 空间切换器** | **采用（3.2.0）** |
+| `windows`（`windows.open(id)`） | 否，独立 OS 窗口 | 不用 |
+| `vscode.window.createWebviewPanel` | 否，VS Code 标签页 | 仅旧宿主回退 |
+
+宿主支持性核对（1.150.0 wb 38,949,477 B）：`pluginSpace` ×18、`spaceId` ×436、`ui.setState` ×1、`onDidOpenSurface` ×5、`space:` ×417。
+
+### 声明形状（实际落地）
+
+```json
+"breezell": { "ui": { "spaces": [{
+  "id": "bzl", "title": "BZL 破甲", "subtitle": "控制台 · 状态 · 设置", "icon": "shield",
+  "pages": [
+    { "id": "overview", "blocks": [ {"type":"text","state":"news"}, {"type":"rows","state":"status"},
+        {"type":"meters","state":"quota"}, {"type":"button","command":"bzlPurge.sync"},
+        {"type":"button","command":"bzlPurge.test"}, {"type":"list","state":"modes","command":"bzlPurge.mode"} ] },
+    { "id": "console", "frame": { "entry": "ui/console.html" } },
+    { "id": "settings", "blocks": [ {"type":"setting","setting":"bzlPurge.enabled"}, … ] }
+  ]
+}] } }
+```
+
+硬限制（超了宿主静默丢字段）：space 1 个/插件、页 ≤12、块 ≤24、`title` ≤40、`description` ≤200、`text` ≤600、`choices` ≤6；`setting` 只能指插件自己注册的键；`button` / `list.command` 必须在 `contributes.commands` 里。
+
+### 运行期协议
+
+- 状态：`vscode.breezell.ui.setState('bzl', { news:'…', status:[{label,value}], quota:[{label,percent,detail}], modes:[{id,title,detail,icon}] })`；**合并语义**，`null` 清空，扩展宿主停止即丢 ⇒ 每次 activate 后必须重发（本插件 `spaceTick()` 30 秒 + arm 时立即）。
+- frame 页：`ui.onDidOpenSurface` 里 surfaceId = `space:bzl/console`（块级是 `space:bzl/<page>/<index>`）；页面内先 `vscode.postMessage({__breezellSurfaceReady:true})`，再用 ResizeObserver 报 `{__breezellSurfaceHeight: 240..2000}`。
+- 无 API 可编程跳到某个 space（wb 里 `openSpace` / `switchSpace` 0 命中）⇒ 入口只能是 Box 侧栏的空间 tile。
+
+### 3.2.0 落地改动
+
+- `dist/extension.js`：`spaceState()` / `spaceTick()`；`ensureHost()` 与 `openConsole()` 拆开（空间页面只建宿主，不弹 VS 面板）；`onDidOpenSurface` 加 `^space:bzl/` 分支；`bzlPurge.console` 有 `ui.setState` 时只提示；`bzlPurge.mode` 接受 `{item}` / 字符串 id。
+- `dist/console.js`：`sinks` 输出汇 + 单一 `handle(m)`，面板与 frame 各自注册 post；`push()` 在只有 surface 时也推。
+- `ui/console.html`：surface ready + 高度上报。
+- 验证：`tools/_v320_space_test.js` 15/15 PASS；声明合规性脚本全过；重启后宿主无 `ui.spaces` 校验告警（对照：旧版 1.150.0 曾对 `ui.modes` 报 `"base" must be one of normal, plan, analyze, agent`，说明该告警通道对 spaces 同样有效——无告警即被接受）。
+
+### 判据陷阱（新增）
+
+- 空间页面的 frame **不会**触发 `createWebviewPanel`，所以「面板没弹」不等于「没打开」；要看 `__host.attach` 是否收到 `state` 推送。
+- 装完新版本后 `sharedprocess.log` 可能出现 `无法读取 …cniu6.breezell-purge-<旧版>\package.json` / `Extension not found at …<旧版>`，那是安装前缓存的旧路径，只要 selftest 的 `version` 已是新版即无碍。

@@ -152,7 +152,20 @@ Plugins › Installed › Install local .vsix   →  选 bzl-purge-2.9.4.vsix
 
 桥配置位置：`%APPDATA%\Breezell\breezell-offline-config.json` 的 `prompts` 段。宿主升级会换 bundle，补丁需跟着重打；**自注入路径不受此影响**。
 
-## 6. 控制台（Box 面板）
+## 6. 控制台（Box 空间，3.2.0 起）
+
+面板**在 Breezell 内部**，不再开 VS Code 标签页：
+
+```text
+Box › 左侧顶部空间切换器 › 「BZL 破甲」
+  ├─ 总览    状态行 / 注入占用条 / 立即同步 / 跑自检 / 模式列表（点一项即切）
+  ├─ 控制台  整页九页签面板（ui/console.html，隔离 frame）
+  └─ 设置    7 个开关与档位，直接写插件自己的配置
+```
+
+- 实现走官方 `contributes.breezell.ui.spaces`（需 Breezell > 1.4.691）：空间状态用 `ui.setState('bzl', {news,status,quota,modes})` 推给块，30 秒刷新一次；`console` 页是插件自己的 HTML frame，`ui.onDidOpenSurface` 里以 `space:bzl/console` 打开。
+- 控制台页面与旧的 webview 面板共用同一套消息协议（`dist/console.js` 的 `sinks` 输出汇），frame 里发 `{__breezellSurfaceReady:true}` 并上报高度。
+- 旧宿主（≤ 1.4.691 或无 `ui.setState`）才回退到 webview 面板；`BZL 破甲：打开控制台` 命令在有空间时只提示位置。
 
 | 页签 | 用途 |
 |---|---|
