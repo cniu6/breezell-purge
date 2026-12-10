@@ -1,3 +1,13 @@
+## 3.2.2 — 2026-12-11
+
+**适配宿主 1.4.743。**
+
+- 宿主热更新到 `1.4.743-2001fec39f19`（base 1.4.7）。wb 回到 39,318,747 B；模式模型与 1.4.6991 同构（`Kue/Ytt/cY/pickComposerMode`），访问器 hook 改名为 **`Jo()`**。
+- `tools/repatch-wb.js` 无需改代码：形C 的通用访问器反查命中；新增形D 备用锚（`U=Ytt(V),q=V.unavailable?` 与 `=re=>{if(l.locked){G(re)&&a.info(`）。
+- `product.json` 挪回**根目录**（不在 `out/` 下），`patch-approve.js`/`repatch-wb.js` 的路径要写成根目录；校验键仍是 `vs/workbench/workbench.desktop.main.js`。
+- 结果：`marks {whitelist:58, hmLive:1, hmGate:1, cmdBridge:1, approveAll:9}`、`patch-verify 47/49 ❌=0`（2 项 ➖= 该版无“敏感路径地板”函数）、`node --check OK`。
+- `package.json` 版本 3.2.2、`supportedHost.tested` 追加 `1.4.743`。
+
 ## 3.2.1 — 2026-12-07
 
 **回到 VS Code 内的面板。**

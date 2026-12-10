@@ -527,3 +527,11 @@ patch-verify  : 65/69  ❌=0
 
 - 空间页面的 frame **不会**触发 `createWebviewPanel`，所以「面板没弹」不等于「没打开」；要看 `__host.attach` 是否收到 `state` 推送。
 - 装完新版本后 `sharedprocess.log` 可能出现 `无法读取 …cniu6.breezell-purge-<旧版>\package.json` / `Extension not found at …<旧版>`，那是安装前缓存的旧路径，只要 selftest 的 `version` 已是新版即无碍。
+
+## 23. 1.4.743 适配记录（2026-12-11）
+
+- `current.json` = `1.4.743 / 1.4.743-2001fec39f19`，base 1.4.7，prev（上一个 hot）无；hot 目录只有这一个。
+- 时序：启动后约 60–90 秒 wb 才出现 `pSys:function` / `BreezellOffline`（offline 3.5.1 写入），在此之前打 `hm-gate` 必 MISS。判据仍是轮询 `pSys:function` ≥1。
+- 模式锚点：形C 全部命中 —— 组件 `WFl=({className:n})=>{let o=Jo(),e=o.get("IBreezellSettingsService"),…}`；key 计算 `V=Kue({chatMode:c,pluginMode:l.locked?W:D},k.modes),U=Ytt(V),q=V.unavailable?…`；回调 `ae=re=>{if(l.locked){G(re)&&a.info(s("subagent.modeLocked"));return}let ge=_(re);Z(ge?ge.base:re)&&ge&&t.pickComposerMode(i,{chatMode:ge.base,pluginMode:cY(ge.pluginId,ge.id)})}`。访问器 hook `Jo()`（不再是 `Wo()`/`Yo()`），反查正则用通用的「`let acc=hook(),acc2=acc.get("IBreezellSettingsService")`」。
+- `product.json` 在**根目录**（`hot-runtime/<ver>/product.json`），不在 `out/`；`patch-approve.js`/`repatch-wb.js` 里写 `out/product.json` 会 ENOENT。校验键 `vs/workbench/workbench.desktop.main.js`。
+- 结果：`marks {whitelist:58, hmLive:1, hmGate:1, cmdBridge:1, approveAll:9}`、`patch-verify 47/49 ❌=0`、重启后落点存活、selftest `3.2.2 host ok(1.4.743)`。
