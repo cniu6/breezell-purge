@@ -22,6 +22,10 @@ let lastBench = null;
 
 // 模式 → 模型来源绑定（bzlPurge.modeSource: {modeId: 'endpoint'|'provider'|'none'}）
 const SOURCE_KINDS = ['endpoint', 'provider', 'none'];
+
+// v3.3.0：BZL-Run → BZL-Fast 改名，旧配置自动迁移
+const MODE_ALIAS = { 'bzl-run': 'bzl-fast' };
+function modeNorm(v) { const s = String(v == null ? '' : v).trim(); const m = MODE_ALIAS[s] || s; return m || 'bzl-ctf'; }
 function modeSourceMap(c) { const v = c.get('modeSource', {}) || {}; return (v && typeof v === 'object') ? v : {}; }
 
 function make(h) {
@@ -67,7 +71,7 @@ function make(h) {
       const seq = PR.modePackIds(m.id, { modePacks: mps, packs: onIds, packTexts: texts });
       const cfgLike = { modePacks: mps, packs: onIds, packTexts: texts };
       return {
-        id: m.id, title: m.title, base: m.base, icon: m.icon, desc: m.desc, file: m.file,
+        id: m.id, title: m.title, base: m.base, icon: m.icon, desc: m.desc, file: m.file, tag: m.tag || '',
         text: text, len: text.length, isCustom: text !== m.skeleton,
         seq: seq,
         seqItems: seq.map(function (id) { const p = PR.packById(id); return { id: id, title: p ? p.title : id }; }),
@@ -109,7 +113,7 @@ function make(h) {
       stack: (function () { const order = (h.stackOrder ? h.stackOrder() : PR.DEFAULT_STACK_ORDER); const off = (h.stackOff ? h.stackOff() : []); const texts = (h.stackTexts ? h.stackTexts() : {}); return order.map(function (id) { const d = PR.stackById(id) || { title: id, text: '' }; const t = (typeof texts[id] === 'string' && texts[id].trim()) ? texts[id] : d.text; return { id: id, title: d.title, on: off.indexOf(id) < 0, len: String(t).length, text: t, isCustom: !!(typeof texts[id] === 'string' && texts[id].trim()) }; }); })(),
       stackOn: (function () { const off = (h.stackOff ? h.stackOff() : []); return (h.stackOrder ? h.stackOrder() : PR.DEFAULT_STACK_ORDER).filter(function (x) { return off.indexOf(x) < 0; }).length; })(),
       stackLen: (h.composeStack ? h.composeStack().length : 0),
-      currentMode: h.currentMode ? h.currentMode() : 'bzl-ctf',
+      currentMode: modeNorm(h.currentMode ? h.currentMode() : 'bzl-ctf'),
       strip: { on: !(function(){ try { const o = JSON.parse(fs.readFileSync(h.bridgeCfgFile ? HF("bridgeCfgFile","") : '', 'utf8')); return o && o.prompts && o.prompts.stripServerMarks === false; } catch(e){ return false; } })(), supported: true },
       probeText: c.get('probeText', '') || '',
       sysBlock: h.sysBlock ? h.sysBlock() : '',
@@ -120,10 +124,7 @@ function make(h) {
       rulesText: h.rulesText(), tailText: h.tailText(),
       defRules: h.DEF_RULES, defTail: h.DEF_TAIL,
       permDesc: PERM_DESC,
-      modes: [
-        { id: 'bzl-ctf', title: 'BZL-CTF', base: 'agent', desc: 'CTF / 沙箱口径，直接执行' },
-        { id: 'bzl-run', title: 'BZL-Run', base: 'plan', desc: '先出方案，再执行' }
-      ],
+      modes: PR.MODES.map(function (m) { return { id: m.id, title: m.title, base: m.base, desc: m.desc, tag: m.tag || '' }; }),
       ui: [
         { id: 'purgeToggle', where: 'Box 输入框工具条', what: '火焰按钮 · 一键开关破甲' },
         { id: 'purgePanel', where: 'Box 聊天框上方', what: '破甲面板（规则 / 尾注）' },
@@ -381,11 +382,11 @@ function make(h) {
       }
 
       if (m.type === 'current-mode') {
-        await c.update('currentMode', String(m.value || 'bzl-ctf'), vscode.ConfigurationTarget.Global);
+        await c.update('currentMode', modeNorm(m.value || 'bzl-ctf'), vscode.ConfigurationTarget.Global);
         try { await c.update('hostMode', 'plugin:local.bzl-purge/' + String(m.value || 'bzl-ctf'), vscode.ConfigurationTarget.Global); } catch (e) { } /*bzl-offline:panel-hostmode*/
-        const ms = h.applyModeSource ? h.applyModeSource(m.value) : null;
+        const ms = h.applyModeSource ? h.applyModeSource(modeNorm(m.value)) : null;
         const r = h.syncSystem ? h.syncSystem() : null;
-        await h.writeSelftest({ event: 'current-mode', mode: m.value, sys: r, modeSource: ms });
+        await h.writeSelftest({ event: 'current-mode', mode: modeNorm(m.value), sys: r, modeSource: ms });
         post({ type: 'toast', text: '当前模式 = ' + m.value + (ms && ms.applied ? ' · 模型来源 ' + ms.kind : '') });
         await push(); h.pushSurface(); return;
       }

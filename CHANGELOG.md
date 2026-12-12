@@ -1,3 +1,31 @@
+# Changelog
+
+所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
+
+## 3.3.0 — 2026-12-12
+
+**四模式 + 破甲 tag + BZL-Run → BZL-Fast + 新增 BZL-Myth；适配宿主 1.4.752。**
+
+真因（用户反馈「更新离线插件后发现少了一个模式」）：宿主把 `base` 白名单放在**三份**文件里 —— renderer 的 `workbench.desktop.main.js`、扩展宿主的 `extensionHostProcess.js`、worker 的 `extensionHostWorkerMain.js`。热更新后只有 renderer 那份被 `repatch-wb.js` 补过，另外两份还是 `["normal","plan","analyze","agent"]`，扩展宿主解析清单时把 `base: entanglement` 的 `bzl-ent` 整条剥掉 ⇒ 面板里有、模式下拉里没有。
+
+- 新增 `tools/patch-base-white.js`（`<root>` / `--all`）：逐根给 wb + exhost + worker 的 base 白名单补 `"entanglement"`、`"myth"`，改完重算 sha256b64（去掉 base64 尾部 `=`）写回 `product.json`，每个文件 `node --check`。1.4.752 / 1.4.743 / install 底座三根已全部补齐。
+- `tools/repatch-wb.js` 的 F30 白名单同样扩到 6 项，并支持从「原始」「只含 entanglement」两种起点升级。
+- `tools/patch-verify.js` 判据改为匹配 5–6 项白名单，并检查 exhost/worker 是否含 `myth` ⇒ `66/69 ❌=0`。
+- 模式体系（`prompts-src/presets.js` → `dist/presets.src.b64`）：
+  - `bzl-ctf`（agent）、`bzl-fast`（agent，原 `bzl-run`）、`bzl-ent`（entanglement）、`bzl-myth`（myth，新）。
+  - 每条模式带 `tag: '破甲提示词'`，`desc` 一律以「【破甲提示词】」开头、直白写清「这个模式是干什么的 / 拿到什么」。
+  - `MODE_PACKS_DEFAULT`：ctf `base+eng+recon+bin+report`、fast `base`（改：Fast 要最短链路，只留执行口径）、ent `base+eng+recon+report`、myth `base+eng+report`。
+  - 场景基准 9 → 11：新增 `fast-op`（生产热修）、`myth-reason`、`myth-chain`；`ops`/`refactor` 改挂 `bzl-fast`。
+- `modes/*.md` 改为由 presets 骨架直接生成（`ctf-agent.md` `fast.md` `ent.md` `myth.md`），删除 `modes/run.md`。
+- `dist/extension.js`：新增 `MODE_ALIAS = { 'bzl-run': 'bzl-fast' }` 与 `normMode()`，`currentMode()` 统一走归一 ⇒ 老配置不会掉回默认；`bzlPurge.mode` 的 QuickPick 描述带 `【破甲提示词】`，字符串参数也走归一；导出 `normMode`。
+- `dist/console.js`：`presetsState` 带 `tag`；`state().modes` 改为从 `PR.MODES` 派生（不再硬编码两条）；`currentMode` 与 `current-mode` 消息写入前归一。
+- `ui/console.html`：新增 `.tag` 自定义样式（普通/ent/myth 三色 chip）与 `tagChip()`，渲染进模式卡与「模式底座与体积」表；「模式底座与体积」文案重写为四模式 + 「entanglement/myth 需 base 白名单放行（否则面板有、下拉没有）」的排查提示。
+- 声明：`package.json` → 3.3.0，`ui.modes` 四条（description 均以【破甲提示词】开头），`currentMode.enum` 四值，`supportedHost.tested` 追加 `1.4.752`。
+- 验证：`tools/_v330_test.js` **31/31 PASS**（声明/模式/场景/pack/归一/面板渲染与 state 往返）；真实宿主 1.4.752 上 `patch-base-white --all` 后三根白名单齐、`patch-verify 66/69 ❌=0`、`node --check OK`。
+
+
+所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
+
 ## 3.2.2 — 2026-12-11
 
 **适配宿主 1.4.743。**
@@ -16,10 +44,6 @@
 - `contributes.breezell.ui.spaces` 整段移除；`bzlPurge.console` 恢复为直接 `openConsole()`（`createWebviewPanel`，在 VS Code 标签页内打开，重复点击复用已有面板）。
 - `spaceState()` 增加 `__hasSpaces()` 守卫：没有声明 spaces 时直接返回 false，不再向宿主推不存在的空间；`onDidOpenSurface` 的 `space:bzl/` 分支同样加守卫，保留给以后需要时启用。
 - 注入逻辑一行未改。
-
-# Changelog
-
-所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
 ## 3.2.0 — 2026-12-07
 

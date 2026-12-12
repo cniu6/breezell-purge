@@ -12,15 +12,17 @@ let s = fs.readFileSync(WB, 'utf8');
 const before = s.length;
 const log = [];
 
-// ---------- 1. base 白名单：放行 base="entanglement" ----------
+// ---------- 1. base 白名单：放行 base="entanglement" / "myth" ----------
 (function whitelist() {
-  const oldA = '["normal","plan","analyze","agent"]';
-  const newA = '["normal","plan","analyze","agent","entanglement"]';
+  const newA = '["normal","plan","analyze","agent","entanglement","myth"]';
   if (s.includes(newA)) return log.push('F30 白名单: 已存在');
-  const i = s.indexOf(oldA);
-  if (i < 0) return log.push('F30 白名单: MISS（宿主结构变了，找 ["normal","plan","analyze","agent"]）');
-  s = s.slice(0, i) + newA + s.slice(i + oldA.length);
-  log.push('F30 白名单: 已打 @' + i);
+  for (const oldA of ['["normal","plan","analyze","agent","entanglement"]', '["normal","plan","analyze","agent"]']) {
+    const i = s.indexOf(oldA);
+    if (i < 0) continue;
+    s = s.slice(0, i) + newA + s.slice(i + oldA.length);
+    return log.push('F30 白名单: 已打 @' + i + '（起点 ' + (oldA.length > 47 ? '含 entanglement' : '原始') + '）');
+  }
+  return log.push('F30 白名单: MISS（宿主结构变了，找 ["normal","plan","analyze","agent"]）');
 })();
 
 // ---------- 2. hm-live：模式选择器渲染时把当前模式推给全局 ----------

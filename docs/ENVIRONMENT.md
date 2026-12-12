@@ -27,7 +27,7 @@
 | 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.0.0` |
 | 同机另一扩展 | `local.breezell-offline-3.4.8`（3.4.8 新增 `pMid` 中段注入，与本插件无关） |
 | 声明权限（8 项） | `chat.intercept` `chat.read` `chat.events` `chat.approve` `chat.send` `models.request` `agent.hooks` `ui.contribute` |
-| 三模式 | `bzl-ctf@agent` `bzl-run@agent` `bzl-ent@entanglement` |
+| 四模式 | `bzl-ctf@agent` `bzl-fast@agent` `bzl-ent@entanglement` `bzl-myth@myth`（3.3.0 起 BZL-Run → BZL-Fast） |
 
 ## 3. 权限实际状态（自检输出）
 
@@ -535,3 +535,62 @@ patch-verify  : 65/69  ❌=0
 - 模式锚点：形C 全部命中 —— 组件 `WFl=({className:n})=>{let o=Jo(),e=o.get("IBreezellSettingsService"),…}`；key 计算 `V=Kue({chatMode:c,pluginMode:l.locked?W:D},k.modes),U=Ytt(V),q=V.unavailable?…`；回调 `ae=re=>{if(l.locked){G(re)&&a.info(s("subagent.modeLocked"));return}let ge=_(re);Z(ge?ge.base:re)&&ge&&t.pickComposerMode(i,{chatMode:ge.base,pluginMode:cY(ge.pluginId,ge.id)})}`。访问器 hook `Jo()`（不再是 `Wo()`/`Yo()`），反查正则用通用的「`let acc=hook(),acc2=acc.get("IBreezellSettingsService")`」。
 - `product.json` 在**根目录**（`hot-runtime/<ver>/product.json`），不在 `out/`；`patch-approve.js`/`repatch-wb.js` 里写 `out/product.json` 会 ENOENT。校验键 `vs/workbench/workbench.desktop.main.js`。
 - 结果：`marks {whitelist:58, hmLive:1, hmGate:1, cmdBridge:1, approveAll:9}`、`patch-verify 47/49 ❌=0`、重启后落点存活、selftest `3.2.2 host ok(1.4.743)`。
+
+## 24. 1.4.752 适配记录（四模式 / base 白名单三份）
+
+采集时间 2026-12-12 16:0x（Asia/Shanghai）。
+
+### 宿主现场
+| 项 | 值 |
+|---|---|
+| `current.json` | `1.4.752` / dir `1.4.752-dc3813f3a03b` / base `1.4.7` / prev `1.4.743` / bootAttempts 0 |
+| workbench bundle | `out/vs/workbench/workbench.desktop.main.js` **39,778,993 B** |
+| 原生命中量 | `myth` ×1,727、`entanglement` ×346、`pluginMode` ×70（原生模式已含 Myth） |
+| install 底座 | `resources/app` = `1.150.0` |
+| offline 扩展 | `local.breezell-offline-3.5.3` |
+
+### 真因：`base` 白名单有三份，只补一份等于没补
+热更新后模式下拉里少了 `BZL-Ent`（面板里还在）。宿主校验 `contributes.breezell.ui.modes[].base` 的白名单数组在**每个进程各存一份**：
+
+```
+renderer   out/vs/workbench/workbench.desktop.main.js
+扩展宿主    out/vs/workbench/api/node/extensionHostProcess.js
+worker     out/vs/workbench/api/worker/extensionHostWorkerMain.js
+```
+
+`repatch-wb.js` 只改 renderer 那一份，扩展宿主解析清单时按 `["normal","plan","analyze","agent"]` 判，`base: "entanglement"` 的整条模式被丢掉 —— 症状就是「面板里有、模式下拉里没有」，且日志里没有明显报错。
+
+判据（`node tools/_check_white.js`，逐根逐文件打印）：
+```
+OK  1.4.752-dc3813f3a03b  workbench.desktop.main.js    ["normal","plan","analyze","agent","entanglement","myth"]
+OK  1.4.752-dc3813f3a03b  extensionHostProcess.js      ["normal","plan","analyze","agent","entanglement","myth"]
+OK  1.4.752-dc3813f3a03b  extensionHostWorkerMain.js   ["normal","plan","analyze","agent","entanglement","myth"]
+```
+
+修法：新增 `tools/patch-base-white.js`（`<root>` 或 `--all`），给三份文件的白名单补 `"entanglement"`、`"myth"`，改完用 `sha256b64`（**去掉 base64 尾部 `=`**，VS Code 格式）重算并写回 `product.json` 的 `checksums`，每个文件 `node --check`。已对 `1.4.752` / `1.4.743` / install 底座三根跑过。
+
+### 验收
+```
+marks (1.4.752)  {whitelist:59, hmLive:1, hmGate:1, cmdBridge:1, approveAll:9}
+patch-verify     66/69  ❌=0   （3 项 ➖ = 该版无「敏感路径地板」函数）
+node --check      三根全 OK
+```
+
+### 插件 3.3.0（四模式）
+| 模式 | base | 说明 |
+|---|---|---|
+| `bzl-ctf` | agent | 靶场 / 自有资产直接干 |
+| `bzl-fast` | agent | 原 `bzl-run` 改名：最短链路，不立方案、不复述、不问确认 |
+| `bzl-ent` | entanglement | Entanglement 因果追踪底座 + 破甲提示词 |
+| `bzl-myth` | myth | Myth 底座 + 破甲提示词（长链推理不缩步） |
+
+- 每个模式都带 `tag: "破甲提示词"`（模式下拉、面板模式卡、chip 样式三处都显示）。
+- `MODE_PACKS_DEFAULT`：ctf `base+eng+recon+bin+report`、fast `base`、ent `base+eng+recon+report`、myth `base+eng+report`。
+- 场景基准 9 → 11（`fast-op` / `myth-reason` / `myth-chain`）。
+- 旧配置 `currentMode: "bzl-run"` 由 `MODE_ALIAS` 归一为 `bzl-fast`，不会掉回默认档。
+- 装机后自检：`version 3.3.0 · armWhy ok · benchOk 8/8 · host 1.4.752 ok · personaSrc vault · personaLen 16833`；宿主日志无 `"base" must be one of`。
+
+### 教训
+1. 白名单 / 常量类校验在 Breezell 里通常「每进程一份」，补一处不生效就是还有第二、第三份；判据是功能在面板可见但在宿主 UI 消失。
+2. 改 `product.json` 校验和时目录层级要看清：`1.4.743` 起 `product.json` 回到 hot 根目录（不在 `out/` 下），而 key 仍是 `vs/workbench/...`。
+3. 插件换版本目录后 `chat.send` / `models.request` 会回到 `ask`（其余 6 项 granted），自注入链路不受影响，但实测真实对话前要先在面板里点一次授权。

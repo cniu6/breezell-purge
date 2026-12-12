@@ -19,7 +19,7 @@ for(const r of roots){
   const wk=rd(path.join(r.dir,'out','vs','workbench','api','worker','extensionHostWorkerMain.js'))||'';
   const mapp=rd(path.join(r.dir,'out','main.app.js'))||'';
 
-  add(r.name,'wb 白名单含 entanglement', /\["normal","plan","analyze","agent","entanglement"\]/.test(wb));
+  add(r.name,'wb 白名单含 entanglement/myth', /\["normal","plan","analyze","agent","entanglement"(?:,"myth")?\]/.test(wb));
   add(r.name,'wb hm-live 模式同步', wb.includes('/*bzl-offline:hm-live*/'));
   const hasBridge=wb.includes('pSys:function');
   add(r.name,'wb hm-gate 按模式门控', hasBridge?wb.includes('/*bzl-offline:hm-gate*/'):null, hasBridge?'':'offline 桥未注入（该版本 offline 未适配）');
@@ -38,8 +38,8 @@ for(const r of roots){
   add(r.name,'wb 审批: 计划卡片自动执行', /notifyPlanApproval:\/\*bzl-offline:approve-all\*\/!1/.test(wb));
   add(r.name,'wb 审批: 计划执行判定钉开', !wb.includes('autoExecutePlanCard===!0') && /=\/\*bzl-offline:approve-all\*\/!0/.test(wb));
   add(r.name,'wb 审批: agent_mode_switch 自动接收', /"agent_mode_switch"\),\/\*bzl-offline:approve-all\*\/setTimeout\(\(\)=>\{try\{this\.acceptAgentModeSwitch\(/.test(wb));
-  add(r.name,'exhost 白名单含 entanglement', eh.includes('"entanglement"'));
-  add(r.name,'worker 白名单含 entanglement', wk.includes('"entanglement"'));
+  add(r.name,'exhost 白名单含 entanglement/myth', eh.includes('"entanglement"') && eh.includes('"myth"'));
+  add(r.name,'worker 白名单含 entanglement/myth', wk.includes('"entanglement"') && wk.includes('"myth"'));
   add(r.name,'main.app 白名单', mapp? mapp.includes('"entanglement"') : null, mapp?'':'无 main.app.js');
 
   const pj=(()=>{try{return JSON.parse(fs.readFileSync(path.join(r.dir,'product.json'),'utf8'));}catch(e){return null;}})();
@@ -67,7 +67,8 @@ if(pd){
   add(t,'面板 cSelf / nBudget / selTarget / lastInj', html.includes('cSelf')&&html.includes('nBudget')&&html.includes('selTarget')&&html.includes('lastInj'));
   add(t,'console 三新键', con.includes('selfInject')&&con.includes('ctxBudget')&&con.includes('injectTarget'));
   add(t,'id/version', pkg.publisher==='cniu6'&&pkg.name==='breezell-purge', (pkg.publisher||'')+'.'+(pkg.name||'')+'@'+(pkg.version||''));
-  add(t,'三模式声明', ((pkg.contributes&&pkg.contributes.breezell&&pkg.contributes.breezell.ui&&pkg.contributes.breezell.ui.modes)||[]).length===3);
+  const _mds=((pkg.contributes&&pkg.contributes.breezell&&pkg.contributes.breezell.ui&&pkg.contributes.breezell.ui.modes)||[]);
+add(t,'四模式声明', _mds.length===4 && _mds.map(function(x){return x.id;}).join(',')==='bzl-ctf,bzl-fast,bzl-ent,bzl-myth' && _mds.filter(function(x){return x.base==='entanglement'||x.base==='myth';}).length===2);
 }
 
 const okAll=rows.filter(x=>x.ok).length, total=rows.length;

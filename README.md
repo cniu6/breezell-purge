@@ -1,17 +1,20 @@
 # BZL 破甲 · breezell-purge
 
-Breezell 编辑器里的**模式级提示词工程插件**：把人设、执行口径、规则包、尾注按模式分层注入，并且**只在你自己定义的三个模式里生效**，官方原生模式保持原样。
+Breezell 编辑器里的**模式级提示词工程插件**：把人设、执行口径、规则包、尾注按模式分层注入，并且**只在你自己定义的四个模式里生效**，官方原生模式保持原样。
 
 ```
-BZL-CTF (agent)          → 人设 + 8 层堆叠 + 规则包 + 尾注
-BZL-Run (agent)          → 同上，执行型口径（不确认，直接做）
-BZL-Ent (entanglement)   → 同上，因果链路工作流（trace + fail→pass 验证）
-Agent / Plan / Analyze / Entanglement / Teams / DarkSelene → 官方原版，一字不改
+BZL-CTF  (agent)          → 人设 + 8 层堆叠 + 规则包 + 尾注｜靶场/自有资产直接干
+BZL-Fast (agent)          → 同口径的最短链路：不立方案、不复述、不问确认，直接给成品
+BZL-Ent  (entanglement)   → Entanglement 因果追踪底座 + 破甲提示词（每步写 trace，fail→pass 才进下一段）
+BZL-Myth (myth)           → Myth 底座 + 破甲提示词（长链推理不缩步）
+Chat / Plan / Analyze / Agent / Entanglement / Myth / Teams / DarkSelene → 官方原版，一字不改
 ```
 
-- 版本：**3.1.0** ｜ 许可：Apache-2.0 ｜ 平台：Breezell（VS Code 系）
+四个模式在模式下拉里都以 `【破甲提示词】` 标记（插件侧 tag + 面板 chip 样式）。
+
+- 版本：**3.3.0** ｜ 许可：Apache-2.0 ｜ 平台：Breezell（VS Code 系）
 - 插件 id：**cniu6.breezell-purge**（自注入：一个插件即可，不依赖其他扩展）
-- 面板：侧边栏 `BZL 破甲 · 控制台`（Box 内），9 个页签
+- 面板：`BZL 破甲 · 控制台`（VS Code 标签页内 webview），9 个页签
 - 真实自测：headless 单测 + 真机 selftest + 8 场景方案基准
 
 ![破甲 vs 未破甲](docs/img/ab-contrast.png)

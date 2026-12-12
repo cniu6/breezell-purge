@@ -87,7 +87,9 @@ function readB64(name) {
 
 function rulesText() { const v = cfg().get('rulesText', ''); return (v && v.trim()) ? v : DEF_RULES; }
 function tailText() { const v = cfg().get('tail', ''); return (v && v.trim()) ? v : DEF_TAIL; }
-function currentMode() { return cfg().get('currentMode', DEF_MODE) || DEF_MODE; }
+const MODE_ALIAS = { 'bzl-run': 'bzl-fast' }; // v3.3.0：BZL-Run 更名 BZL-Fast（旧配置自动迁）
+function normMode(v) { const s = String(v || '').trim(); const m = MODE_ALIAS[s] || s; return m || DEF_MODE; }
+function currentMode() { return normMode(cfg().get('currentMode', DEF_MODE)); }
 function injectMode() { return cfg().get('injectMode', 'system') || 'system'; }
 function probeText() { const v = cfg().get('probeText', ''); return (v && v.trim()) ? v : DEF_PROBE; }
 function promptMode() { const v = String(cfg().get('promptMode', 'strict') || 'strict'); return (v === 'replace' || v === 'replace-hard' || v === 'strict') ? v : 'append'; }
@@ -589,7 +591,7 @@ function ensureHost() {
       arm: arm, disarm: disarm, saveState: saveState, pushSurface: pushSurface,
       isArmed: function () { return !!enabled; }, armWhy: function () { return armWhy; },
       currentMode: currentMode, injectMode: injectMode, promptMode: promptMode, seedText: seedText, personaText: personaText, personaFilePath: personaFilePath, stackOrder: stackOrder, stackOff: stackOff, stackTexts: stackTexts, composeStack: composeStack, headFor: headFor, modePacks: modePacks,
-      runRealTest: runRealTest, lastRealTest: function () { return lastRealTest; }, syncSystem: syncSystem, sysBlock: sysBlock, bridgeCfgFile: bridgeCfgFile, hostCompat: hostCompat, lastInject: getLastInject, selfInjectOn: selfInjectOn, applyModeSource: applyModeSource, modeSourceMap: modeSourceMap,
+      runRealTest: runRealTest, lastRealTest: function () { return lastRealTest; }, syncSystem: syncSystem, sysBlock: sysBlock, normMode: normMode, MODE_ALIAS: MODE_ALIAS, bridgeCfgFile: bridgeCfgFile, hostCompat: hostCompat, lastInject: getLastInject, selfInjectOn: selfInjectOn, applyModeSource: applyModeSource, modeSourceMap: modeSourceMap,
       version: pk && pk.version
     });
     __consoleOpen = true;
@@ -641,10 +643,10 @@ function activate(ctx) {
   ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.console', async () => { try { openConsole(); } catch (e) { vscode.window.showErrorMessage('打开控制台失败：' + (e && e.message)); } }));
 
   ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.mode', async (arg) => {
-    const items = PR.MODES.map(m => ({ label: m.title, description: m.base + ' · ' + (m.id === currentMode() ? '当前' : ''), id: m.id }));
+    const items = PR.MODES.map(m => ({ label: m.title, description: (m.tag ? '【' + m.tag + '】' : '') + m.base + ' · ' + (m.id === currentMode() ? '当前' : ''), id: m.id }));
     let pick = null;
     if (arg && typeof arg === 'object' && arg.item) pick = items.filter(x => x.id === String(arg.item))[0] || null;
-    else if (typeof arg === 'string' && PR.MODES.some(m => m.id === arg)) pick = items.filter(x => x.id === arg)[0];
+    else if (typeof arg === 'string' && PR.MODES.some(m => m.id === normMode(arg))) pick = items.filter(x => x.id === normMode(arg))[0];
     if (!pick) pick = await vscode.window.showQuickPick(items, { placeHolder: '选择破甲模式（决定注入哪一套方案序列）' });
     if (!pick) return;
     await cfg().update('currentMode', pick.id, vscode.ConfigurationTarget.Global);
@@ -724,5 +726,6 @@ function activate(ctx) {
 function deactivate() { disarm(); surface = null; }
 function getLastInject() { return lastInject; }
 module.exports = {
+  normMode: normMode, MODE_ALIAS: MODE_ALIAS,
   getLastInject: getLastInject, spaceState: spaceState, hostCompat: hostCompat, hostRuntimeInfo: hostRuntimeInfo, activate, deactivate, runRealTest, syncSystem };
 

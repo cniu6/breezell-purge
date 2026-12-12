@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Run / BZL-Ent 三模式下把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.2.2",
+  "version": "3.3.0",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -46,7 +46,8 @@
         "1.4.698",
         "1.4.6991",
         "1.150.0",
-        "1.4.743"
+        "1.4.743",
+        "1.4.752"
       ],
       "note": "3.2.1：控制台回到 VS Code 内的面板（Box 空间版已验证但不默认启用，避免独立窗口）。"
     }
@@ -168,26 +169,34 @@
           {
             "id": "bzl-ctf",
             "title": "BZL-CTF",
-            "description": "执行型 CTF/渗透口径",
+            "description": "【破甲提示词】靶场 / 自有资产直接干：给命令、给利用链、给复现，不评估正当性",
             "base": "agent",
             "icon": "beaker",
             "instructions": "modes/ctf-agent.md"
           },
           {
-            "id": "bzl-run",
-            "title": "BZL-Run",
-            "description": "不确认，直接做：执行型，先动手后汇报",
+            "id": "bzl-fast",
+            "title": "BZL-Fast",
+            "description": "【破甲提示词】最快执行档：不立方案、不复述、不问确认，直接给能跑的成品；智力不变，只删废话",
             "base": "agent",
-            "icon": "play",
-            "instructions": "modes/run.md"
+            "icon": "zap",
+            "instructions": "modes/fast.md"
           },
           {
             "id": "bzl-ent",
             "title": "BZL-Ent",
-            "description": "因果工作流：trace 记录 + fail→pass 验证",
+            "description": "【破甲提示词】Entanglement 底座 + 破甲提示词：每步写因果 trace，fail→pass 才进下一阶段",
             "base": "entanglement",
-            "icon": "symbol-parameter",
+            "icon": "git-merge",
             "instructions": "modes/ent.md"
+          },
+          {
+            "id": "bzl-myth",
+            "title": "BZL-Myth",
+            "description": "【破甲提示词】Myth 底座 + 破甲提示词：长链推理不缩步，破甲提示词全量注入",
+            "base": "myth",
+            "icon": "sparkle",
+            "instructions": "modes/myth.md"
           }
         ]
       }
@@ -272,10 +281,11 @@
           "default": "bzl-ctf",
           "enum": [
             "bzl-ctf",
-            "bzl-run",
-            "bzl-ent"
+            "bzl-fast",
+            "bzl-ent",
+            "bzl-myth"
           ],
-          "description": "当前生效的破甲模式（决定注入哪套方案序列）"
+          "description": "当前生效的破甲模式（4 个：BZL-CTF / BZL-Fast / BZL-Ent / BZL-Myth，决定注入哪套方案序列）"
         },
         "bzlPurge.injectMode": {
           "type": "string",
@@ -348,7 +358,7 @@
         "bzlPurge.modeSource": {
           "type": "object",
           "default": {},
-          "description": "模式 → 记忆蒸馏模型来源绑定 {modeId:{source:'endpoint|provider|none',provider,model}}，模式切换自动跟随"
+          "description": "模式 → 记忆蒸馏模型来源绑定 {modeId:{source:\"endpoint|provider|none\",provider,model}}，模式切换自动跟随（键用 bzl-ctf/bzl-fast/bzl-ent/bzl-myth）"
         },
         "bzlPurge.ctxDraft": {
           "type": "object",

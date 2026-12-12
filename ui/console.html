@@ -48,6 +48,9 @@
   .plist .h{color:var(--mut);cursor:grab;user-select:none}
   .plist .nm{flex:1}
   .badge{font-size:11px;padding:0 6px;border-radius:9px;border:1px solid var(--bd);color:var(--mut)}
+.tag{font-size:11px;padding:0 6px;border-radius:9px;margin-left:4px;border:1px solid rgba(120,200,255,.55);background:rgba(60,140,255,.16);color:#9fd6ff;white-space:nowrap}
+.tag.ent{border-color:rgba(180,140,255,.6);background:rgba(150,90,255,.16);color:#c9b2ff}
+.tag.myth{border-color:rgba(255,180,90,.6);background:rgba(255,160,60,.14);color:#ffcc8a}
 </style>
 </head>
 <body>
@@ -206,7 +209,8 @@
 <section id="s-modes">
   <div class="card">
     <h3>模式底座与体积</h3>
-    <div class="mut">官方可选底座只有 <code>normal / plan / analyze / agent</code>。本插件两条模式都基于 <b>agent</b> 的底座（BZL-Run 用 plan 底座），指令独立成文件，随插件走。</div>
+    <div class="mut">官方内置底座：<code>normal / plan / analyze / agent</code>，以及 <b>myth</b>（Myth 模式）。本插件四个模式全部带 <span class="tag">破甲提示词</span>：<b>BZL-CTF</b> / <b>BZL-Fast</b> 走 agent；<b>BZL-Ent</b> 走 <b>entanglement</b>（= Entanglement 因果追踪底座 + 破甲提示词）；<b>BZL-Myth</b> 走 <b>myth</b>（= Myth 底座 + 破甲提示词）。<br />
+      <span class="warn">注意</span>：<code>entanglement</code> / <code>myth</code> 必须出现在宿主的 base 白名单里（wb / 扩展宿主 / worker 三份），否则宿主会把该模式整条剥掉 —— 现象是「面板里有、模式下拉里没了」。热更新后跑 <code>tools/patch-base-white.js --all</code> 补齐。</div>
     <table style="margin-top:8px"><thead><tr><th>模式</th><th>底座</th><th>说明</th><th>指令</th></tr></thead><tbody id="tbModes"></tbody></table>
   </div>
   <div id="modeList"></div>
@@ -283,6 +287,7 @@ try { __surfacePing(); } catch (e) { }
 const $ = id => document.getElementById(id);
 let ST = null, BENCH = null;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function tagChip(tag, base) { if (!tag) return ''; const cls = /entangle/i.test(String(base)) ? 'tag ent' : (/myth/i.test(String(base)) ? 'tag myth' : 'tag'); return '<span class="' + cls + '">' + esc(tag) + '</span>'; }
 
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('on', x === b));
@@ -334,7 +339,7 @@ function render(st) {
   ].map(r => '<tr><td>' + r[0] + '</td><td class="mut">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>').join('');
 
   $('tbModes').innerHTML = p.modes.map(m =>
-    '<tr><td><b>' + esc(m.title) + '</b><div class="mut">' + esc(m.id) + '</div></td><td>' + esc(m.base) +
+    '<tr><td><b>' + esc(m.title) + '</b>' + tagChip(m.tag, m.base) + '<div class="mut">' + esc(m.id) + '</div></td><td>' + esc(m.base) +
     '</td><td class="mut">' + esc(m.desc) + '</td><td>' + m.len + ' 字' + (m.len > 8000 ? ' <span class="bad">超限</span>' : '') + '</td></tr>').join('');
 
   $('selMode').innerHTML = p.modes.map(m => `<option value="${esc(m.id)}"${st.currentMode === m.id ? ' selected' : ''}>${esc(m.title)}（${esc(m.base)}）</option>`).join('');
@@ -353,7 +358,7 @@ function render(st) {
     return `
     <div class="card">
       <h3>${esc(m.title)} · ${esc(m.base)} 底座 · <span class="mut">${esc(m.file)}</span>
-        <span class="badge">${esc(m.id)}</span>${st.currentMode === m.id ? ' <span class="ok">当前模式</span>' : ''}</h3>
+        <span class="badge">${esc(m.id)}</span>${tagChip(m.tag, m.base)}${st.currentMode === m.id ? ' <span class="ok">当前模式</span>' : ''}</h3>
       <div class="mut">${esc(m.desc)}</div>
       <div class="row" style="margin:6px 0 2px">
         <b>方案序列</b>
