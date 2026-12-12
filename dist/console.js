@@ -127,10 +127,9 @@ function make(h) {
       modes: PR.MODES.map(function (m) { return { id: m.id, title: m.title, base: m.base, desc: m.desc, tag: m.tag || '' }; }),
       ui: [
         { id: 'purgeToggle', where: 'Box 输入框工具条', what: '火焰按钮 · 一键开关破甲' },
-        { id: 'purgePanel', where: 'Box 聊天框上方', what: '破甲面板（规则 / 尾注）' },
-        { id: 'purgeConsole', where: '编辑器页签 · 本页面', what: '完整管理：规则 / 模式 / 权限 / 自测 / 导入导出' },
-        { id: 'options', where: 'Box › Feature Options', what: '设置卡 4 项' },
-        { id: 'launcher', where: 'Box 侧栏 / Console › Plugins', what: '入口按钮（打开本控制台）' }
+        { id: 'bzl', where: 'Box 侧栏 › 空间切换器 › BZL 破甲', what: '本控制台（唯一入口，整页内嵌）' },
+        { id: 'purgeConsole', where: '编辑器页签（兜底）', what: '同一份页面的独立面板：规则 / 模式 / 权限 / 自测 / 导入导出' },
+        { id: 'options', where: 'Box › Feature Options', what: '设置卡（13 项）' }
       ],
       states: {},
       presets: presetsState(c),
@@ -181,6 +180,8 @@ function make(h) {
       if (!m || !m.type) return;
       const c = h.cfg();
       if (m.type === 'ready' || m.type === 'refresh') { await push(); return; }
+
+      if (m.type === 'openPanel') { open(); await push(); return; }
 
       if (m.type === 'save' && m.data) {
         const d = m.data;

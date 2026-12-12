@@ -22,3 +22,6 @@ prompts-src/
 
 # 完整人设（30,458 字）不随包发布，仅本地按需由 personaFile 指向
 dist/persona-dsh.b64
+
+docs/_console_demo.html
+docs/_shot_state.json

@@ -23,11 +23,13 @@
 | 项 | 实际值 |
 |---|---|
 | 插件 id | `cniu6.breezell-purge` |
-| 版本 | `3.0.0` |
-| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.0.0` |
+| 版本 | `3.3.9`（2026-12-12） |
+| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.9` |
 | 同机另一扩展 | `local.breezell-offline-3.4.8`（3.4.8 新增 `pMid` 中段注入，与本插件无关） |
 | 声明权限（8 项） | `chat.intercept` `chat.read` `chat.events` `chat.approve` `chat.send` `models.request` `agent.hooks` `ui.contribute` |
 | 四模式 | `bzl-ctf@agent` `bzl-fast@agent` `bzl-ent@entanglement` `bzl-myth@myth`（3.3.0 起 BZL-Run → BZL-Fast） |
+| 贡献点（3.3.9） | `breezell.rules`1 / `breezell.buttons`1（`chat.input.toolbar`）/ `breezell.options`1 卡 13 项 / `breezell.ui.modes`4 / `breezell.ui.spaces`1 空间 1 帧页。**已删** `breezell.pages`（聊天框上方面板）与 `breezell.launcher`（侧栏启动器） |
+| 命令数 | 9（`bzlPurge.console` 等；3.3.5 起删掉 `bzlPurge.panel`，页面唯一入口是 Box 空间） |
 
 ## 3. 权限实际状态（自检输出）
 
@@ -36,10 +38,12 @@ chat.intercept   granted      ← 自注入靠这一项
 chat.read        granted
 chat.events      granted
 chat.approve     granted
+chat.send        granted      ← 3.3.2 起自动补授权（`bzlPurge.autoGrantPermissions` 默认 true）
+models.request   granted      ← 同上，实测页探针可用
 agent.hooks      granted
 ui.contribute    granted
-chat.send        ask          ← 未授予：不影响自注入（context 通道不走 chat.send）
-models.request   ask          ← 未授予：影响「实测」页的探针与日志
+
+八项全 granted。首次授予由 `activate` 里 2.5s 后的 `grantAll()` 触发一次，之后宿主记住，不再弹窗。
 ```
 
 `armWhy: "ok"` 表示 `registerSendHandler` 注册成功。
@@ -128,9 +132,15 @@ models.request   ask          ← 未授予：影响「实测」页的探针与�
 
 ## 9. 控制台界面
 
-![控制台 2.9.0](img/console-2.9.0.png)
+![控制台 v3.3.9 · 主控页](img/box-main.png)
 
-> 这张是 **2.9.0** 的界面（当时面板/模式/规则库/上下文/实测已齐）。3.0.0 在同一页新增了「自注入」开关组、预算输入、「最近注入 N/20000 字符」读数。
+上面这张是 **v3.3.9** 主控页（`Box › 空间切换器 › BZL 破甲`，直接内嵌在 Box 侧栏，不开编辑器页）。
+
+- 切换点特写：`img/box-switch.png`（状态徽标 / 六个开关 / 当前模式下拉）
+- 九页签：主控 `main`、堆叠 `stack`、模式 `modes`、规则库 `packs`、上下文 `ctx`、实测 `live`、方案测试 `bench`、权限 `perm`、自测/导出 `test`
+- 3.3.8 起「自注入」开关组、预算输入、「规则 1241 / 8000 字」读数都在主控页顶部
+
+> 旧图（`img/console-2.9.0.png`、`ab-contrast.png`、`host-devpage-1.4.52.png`）保留作历史对照，README 已不再引用。
 
 ## 10. 一分钟排查表
 
@@ -594,3 +604,42 @@ node --check      三根全 OK
 1. 白名单 / 常量类校验在 Breezell 里通常「每进程一份」，补一处不生效就是还有第二、第三份；判据是功能在面板可见但在宿主 UI 消失。
 2. 改 `product.json` 校验和时目录层级要看清：`1.4.743` 起 `product.json` 回到 hot 根目录（不在 `out/` 下），而 key 仍是 `vs/workbench/...`。
 3. 插件换版本目录后 `chat.send` / `models.request` 会回到 `ask`（其余 6 项 granted），自注入链路不受影响，但实测真实对话前要先在面板里点一次授权。
+
+## 25. 3.3.9 适配记录（2026-12-12）：插件页面到底怎么进 Box
+
+### 宿主现场
+
+- 宿主 `1.4.752`（`hot-runtime`），插件装 `cniu6.breezell-purge-3.3.9`，同机另有 `local.breezell-offline-3.6.1`。
+- `extensions.json` 共 21 条，我们的条目 `{ identifier: { id: "cniu6.breezell-purge" }, relativeLocation: "cniu6.breezell-purge-3.3.9", metadata: { pinned: true } }` ⇒ 插件就是「普通扩展 + `contributes.breezell` 附加贡献点」，由独立解析器 `HY()` 读取，不是另一套插件体系。
+- `Breezell.exe` 自带命令行解析：带 `--remote-debugging-port=N` 直接 `bad option` 退出（exit 9）⇒ **CDP 挂 renderer 这条路在本机不可用**，UI 层只能靠自检 JSON + 宿主 bundle 走查验收。
+
+### 三条路的实测取舍（重要）
+
+| 机制 | 宿主行为 | 结论 |
+|---|---|---|
+| `contributes.breezell.pages`（旧） | `chat.input.above` 一块 320px 的 HTML 面板，挂在聊天框上方 | **弃用**：就是用户说的「底部多出来一块」，3.3.9 删除 |
+| `contributes.breezell.launcher` | Box 侧栏 / Console › Plugins 入口按钮，点它执行 command | **弃用**：命令已在 3.3.5 删除，留着等于死按钮 |
+| `ui.surfaces` + `slot` | 只在**聊天面板内**渲染（`[data-breezell-chat-panel-root="true"]`），`chat.input.above` 最高 320px；不在会话界面时永远看不到 | **弃用**：3.3.4 试过，用户看不到 |
+| `ui.spaces` 原生块页 | 页面被登记成 `view:"settings"`，渲染走 `settingsPageOf → sectionsOf → itemsOf`，`frame` 块只产出 `frameNote`（"plugins.ui.computerOnly"） | **弃用**：点开是设置视图，观感差 |
+| `ui.spaces` + `page.frame` | 宿主在 Box 侧栏空间内**直接内嵌整页 HTML**（与 `local.breezell-offline` 同构），side 切换器在 Box 侧栏顶部 | **采用（3.3.7 起）** |
+
+### 3.3.7–3.3.9 落地改动
+
+- `ui.spaces` = 1 空间 `bzl`（title `BZL 破甲` / icon `shield`）+ 1 页 `console`（`title 控制台`，`frame.entry = ui/console.html`）。`ui.modes` 4 条保留，供 Box 模型下拉。
+- `dist/extension.js` 的 `onDidOpenSurface` 对 `space:bzl/*`：先 `ensureHost()` → 写 `bzl-purge-surface.json` 链路标记 → `__host.attach(ev)` → `__host.push()`（完整 state，含 modes/presets/states/bench）→ `spaceState()`。之后任何非 `space:` 的 surface 也走同一套（3.3.9 去掉 `purgePanel/bzlbox` 过滤）。
+- 3.3.9 删 `breezell.pages`、`breezell.launcher`、`ui/panel.html`；`console.js` 的界面入口清单同步为 `purgeToggle / bzl / purgeConsole / options`。
+- BZL-Fast 骨架 `# 节奏` → `# 工作流`（bench 按必需段落校验，`ops`/`refactor` 两个场景要「工作流」段），修完方案测试 11/11。
+
+### 验收
+
+- `node tools/_v330_test.js` → **40/40 PASS**（含空间帧页、surface 直连收 state、不建 VS 面板、权限声明、配置默认值）。
+- `tools/_shot_capture2.js`（stub vscode 喂 `space:bzl/console` surface）→ `states` 11 键、`bench.result.okCount=11/total=11`。
+- 装机：`tools/_v330_install.js` → vsix 80,401 B / 19 entries / sha256 `67278def…613f44`；`cniu6.breezell-purge-3.3.9`（17 文件 207,809 B）。
+- 自检：`v3.3.9 · 宿主 1.4.752 ok · 方案测试 11/11 · 八项权限全 granted`。
+
+### 判据陷阱（新增）
+
+- `ui.md` 里 spaces 与 surfaces 是两套东西：spaces = Box 侧栏空间（`frame` 可整页内嵌），surfaces = 会话界面里的槽位（只在聊天面板内渲染）。别把 surfaces 当「Box 里的页面」。
+- 同一个 state 名只能绑定一种块类型；空间页用 `frame` 时不要在 `onDidOpenSurface` 里等 `frame` 的块回调，直接按 `surfaceId` 前缀 `space:<space>/<page>` 匹配。
+- `frame` 页的 `acquireVsCodeApi()` 与编辑器 webview 同签名，但发 `{ __breezellSurfaceHeight: n }` 只对 surfaces 生效，space 帧页用于改高度无效果。
+- 版本号一变，`tools/_v330_test.js` 的版本断言必须读 `package.json`，否则 bump 就 FAIL。

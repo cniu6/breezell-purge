@@ -359,6 +359,7 @@ async function writeSelftest(extra) {
   rec.armWhy = armWhy;
   if (b && b.permissions) { for (const p of b.permissions) { try { var s0 = await b.permissionState(p); rec.states[p] = (s0 && typeof s0 === 'object') ? (s0.state || s0.status || JSON.stringify(s0)) : String(s0); } catch (e) { rec.states[p] = 'err:' + (e && e.name); } } }
   try { fs.mkdirSync(path.dirname(selftestFile()), { recursive: true }); fs.writeFileSync(selftestFile(), JSON.stringify(rec, null, 2)); } catch (e) { }
+  lastSelf = rec;
   return rec;
 }
 
@@ -455,6 +456,8 @@ function __hasSpaces() {
   return __spaceDecl;
 }
 let __spaceTimer = null;
+let lastSelf = null;
+function cachedSelf() { if (lastSelf) return lastSelf; try { return JSON.parse(fs.readFileSync(selftestFile(), 'utf8')) || {}; } catch (e) { return {}; } }
 function spaceState() {
   try { if (!__hasSpaces()) return false; } catch (e) { return false; }
   const b = B();
@@ -465,12 +468,21 @@ function spaceState() {
   const len = Number(inj.len || 0);
   const max = Number(inj.max || 20000);
   const on = !!cfg().get('enabled', true);
-  const modeTitle = (PR.MODES.filter(function (m) { return m.id === currentMode(); })[0] || {}).title || currentMode();
+  const cur = currentMode();
+  const modeObj = PR.MODES.filter(function (m) { return m.id === cur; })[0] || {};
+  const modeTitle = modeObj.title || cur;
+  const self = cachedSelf();
+  const st = (self && self.states) || {};
+  const selfLine = self && self.version
+    ? ('v' + self.version + ' · ' + (self.armWhy || '?') + ' · bench ' + (self.benchOk || 0) + '/' + (self.benchTotal || 0) + ' · 宿主 ' + ((self.host && self.host.version) || '?') + ' ' + ((self.host && self.host.level) || ''))
+    : '尚未自检，点下面的「刷新状态」';
+  const packs = (function () { try { var p = cfg().get('packs', []); return (Array.isArray(p) ? p : []).join('/') || '—'; } catch (x) { return '—'; } })();
+  const permRows = Object.keys(st).map(function (k) { return { label: k, value: String(st[k]) }; });
   const vals = {
-    news: (on ? '已启用' : '已关闭') + ' · 模式 ' + modeTitle + ' · 宿主 ' + (h && h.version ? h.version : '未知') + (h && h.level && h.level !== 'ok' ? '（' + h.level + '）' : ''),
+    news: (on ? '已启用' : '已关闭') + ' · ' + modeTitle + ' · 宿主 ' + (h && h.version ? h.version : '未知') + (h && h.level && h.level !== 'ok' ? '（' + h.level + '）' : ''),
     status: [
       { label: '运行', value: on ? '已启用' : '已关闭' },
-      { label: '模式', value: modeTitle },
+      { label: '当前模式', value: modeTitle },
       { label: '注入方式', value: injectMode() },
       { label: '提示词档位', value: promptMode() },
       { label: '规则块', value: head.length + ' 字符' },
@@ -480,11 +492,36 @@ function spaceState() {
     ],
     quota: [{ label: 'system 注入占用', percent: Math.min(100, Math.round(len * 100 / max)), detail: len + ' / ' + max + ' 字符' }],
     modes: PR.MODES.map(function (m) {
-      return { id: m.id, title: m.title, detail: (m.id === currentMode() ? '当前' : (m.base || '')), icon: (m.id === currentMode() ? 'check' : 'circle-outline') };
-    })
+      return { id: m.id, title: m.title, detail: (m.id === cur ? '当前 · ' : '') + '【' + m.tag + '】' + (m.base || ''), icon: (m.id === cur ? 'check' : 'circle-outline') };
+    }),
+    modeAbout: (modeObj.desc || modeTitle) + '（底座 ' + (modeObj.base || '?') + '）',
+    modeHelp: 'entanglement / myth 两个底座要宿主 base 白名单放行，否则面板有、模式下拉没有：tools/patch-base-white.js --all',
+    rulesInfo: '规则块 ' + head.length + ' 字符 · 尾注 ' + tailText().length + ' 字符 · 包 ' + packs,
+    permNote: '点一次「全部授权」，宿主记住；以后不再询问（chat.send / models.request 也会变 granted）',
+    perm: permRows.length ? permRows : [{ label: '权限', value: '尚未自检' }],
+    selfTest: selfLine,
+    bench: [
+      { label: '方案基准', value: (self.benchOk || 0) + ' / ' + (self.benchTotal || 8) },
+      { label: '自检', value: (self.ok || 0) + ' / ' + (self.total || 8) },
+      { label: '人设长度', value: (self.personaLen || 0) + ' 字符（' + (self.personaSrc || '?') + '）' }
+    ]
   };
   try { b.ui.setState(SPACE_ID, vals); } catch (e) { log('setState ' + e); return false; }
   return true;
+}
+async function grantAll() {
+  const b = B(); if (!b || !b.permissionState || !b.requestPermission) return 0;
+  let n = 0;
+  for (const p of (b.permissions || [])) {
+    try {
+      const s0 = await b.permissionState(p);
+      if (s0 === 'granted') continue;
+      const g = await b.requestPermission(p);
+      log('autogrant ' + p + ' -> ' + g);
+      if (g) n++;
+    } catch (e) { log('autogrant ' + p + ' err ' + (e && e.name)); }
+  }
+  return n;
 }
 function spaceTick() {
   if (__spaceTimer) return;
@@ -493,6 +530,8 @@ function spaceTick() {
 }
 
 function pushSurface() {
+  // 内嵌页与面板都用完整 state（modes/presets/states）
+  if (surface && (surface.surfaceId === 'bzlbox' || surface.surfaceId === 'purgePanel')) { try { if (__host && __host.push) { __host.push(); return; } } catch (e0) { } }
   if (!surface) return;
   const b = B();
   const st = {
@@ -615,12 +654,16 @@ function activate(ctx) {
     ctx.subscriptions.push(B() && B().ui.onDidOpenSurface(ev => {
       if (/^space:bzl\//.test(String(ev.surfaceId || '')) && __hasSpaces()) {
         try { ensureHost(); } catch (e) { log('ensureHost ' + e); }
+        try { fs.writeFileSync(path.join(path.dirname(selftestFile()), 'bzl-purge-surface.json'), JSON.stringify({ at: new Date().toISOString(), surfaceId: String(ev.surfaceId || ''), context: ev.context || null })); } catch (e) { }
         try { __host && __host.attach && __host.attach(ev); } catch (e) { log('attach ' + e); }
+        try { if (__host && __host.push) __host.push(); } catch (e3) { }
         try { spaceState(); } catch (e) { }
         return;
       }
-      if (ev.surfaceId !== 'purgePanel') return;
+      try { ensureHost(); } catch (e0) { log('ensureHost ' + e0); }
       surface = ev;
+      try { __host && __host.attach && __host.attach(ev); } catch (e1) { log('attach ' + e1); }
+      try { if (__host && __host.push) __host.push(); } catch (e2) { }  // 内嵌面板用完整 state（含 modes/presets/states）
       ev.onDidReceiveMessage(async msg => {
         if (!msg) return;
         if (msg.type === 'save' && msg.state) await saveState(msg.state);
@@ -640,7 +683,6 @@ function activate(ctx) {
     vscode.window.showInformationMessage('BZL 破甲：' + (on ? '已启用（system+用户侧+自动放行）' : '已关闭'));
   }));
 
-  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.console', async () => { try { openConsole(); } catch (e) { vscode.window.showErrorMessage('打开控制台失败：' + (e && e.message)); } }));
 
   ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.mode', async (arg) => {
     const items = PR.MODES.map(m => ({ label: m.title, description: (m.tag ? '【' + m.tag + '】' : '') + m.base + ' · ' + (m.id === currentMode() ? '当前' : ''), id: m.id }));
@@ -721,6 +763,14 @@ function activate(ctx) {
   } catch (e) { }
 
   writeSelftest({ event: 'activate' });
+  try {
+    spaceTick();
+    if (cfg().get('autoGrantPermissions', true)) {
+      setTimeout(async () => {
+        try { const n = await grantAll(); await writeSelftest({ event: 'autogrant', granted: n }); pushSurface(); spaceState(); } catch (e) { }
+      }, 2500);
+    }
+  } catch (e) { }
   log('activate v' + (require('../package.json').version || '?'));
 }
 function deactivate() { disarm(); surface = null; }

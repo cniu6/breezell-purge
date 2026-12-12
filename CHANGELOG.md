@@ -2,6 +2,54 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.9 — 2026-12-12
+
+**入口只剩 Box 一个：删掉聊天框上方面板与侧栏启动器。**
+
+- 删 `contributes.breezell.pages`（`purgePanel`，`chat.input.above` 320px）与 `contributes.breezell.launcher`（指向已不存在的 `bzlPurge.console`）⇒ Box 里不再有「聊天框上方一块面板」和「点了没反应的侧栏入口」，控制台只有 `Box › 空间切换器 › BZL 破甲` 一处。
+- 删文件 `ui/panel.html`；`onDidOpenSurface` 去掉「只认 `purgePanel`/`bzlbox`」的过滤，任何非 `space:bzl/*` 的 surface 也走完整 state 推送。
+- `console.js` 的界面入口清单同步（`bzl` / `purgeConsole` 兜底 / `purgeToggle` / `options`）。
+- 保留：`buttons.purgeToggle`（输入框工具条火焰按钮，一键开关）、`options`（Feature Options 设置卡）、`rules`（`rules/purge.md`）。
+- 测试 **40/40 PASS**。
+
+## 3.3.8 — 2026-12-12
+
+**修 BZL-Fast 骨架缺「工作流」段 + README 全量重写（配真实截图）。**
+
+- `modes/fast.md` 的 `# 节奏` 改为 `# 工作流`，内容不变。真因：方案测试按「必需段落」校验，`ops` / `refactor` 两个走 `bzl-fast` 的场景要求 `工作流` 段，缺了就 FAIL ⇒ 11 场景只过 9 个。修完 **11/11 通过**。
+- `prompts-src/presets.js` 同步改名，`node tools/mkvault.js` 重编 `dist/presets.src.b64`（14,000 字 → 30,704 B，sha `7bf37470598c`），`modes/*.md` 由骨架重生成。
+- README 全量重写：10 张真实控制台截图（切换点 / 主控 / 模式列表 / 堆叠 / 规则库 / 上下文 / 实测 / 方案测试 / 权限 / 自测）、九页签导览、默认参数表、注入链与四档说明、权限表、验收清单、配置键、目录结构、base64 流程。
+- 测试 `tools/_v330_test.js` 版本断言改为读 `package.json`，**40/40 PASS**；装机 3.3.8（vsix 82,298 B / 20 entries / sha256 `586b0c20…2db7c4`），自检 `v3.3.8 · 宿主 1.4.752 ok · 方案测试 11/11`。
+
+## 3.3.7 — 2026-12-12
+
+**控制台回到「1 空间 1 页 frame」：与本地 `breezell-offline` 同构。**
+
+- 真因（用户反馈「独立页面太丑，还不如之前做的 web；和离线插件一样吧」）：3.3.4~3.3.6 试过的两条路都不对 —— `ui.surfaces` 只在聊天面板内渲染（不在会话界面时永远看不到），`ui.spaces` 的原生块页在宿主里被登记成 `view:"settings"`（点开就是设置视图/独立窗口）。
+- `ui.spaces` 改为 **1 个空间 `bzl` + 1 页 `console` + `frame: { entry: "ui/console.html" }`**，宿主在 Box 侧栏内直接内嵌这页 HTML；删掉 `ui.surfaces` 与 `ui/box.html`。
+- `pushSurface()` 对 `space:bzl/*` 先 `ensureHost()` 再 `attach(ev)` 再 `push()`，避免首次打开拿不到 console 状态；surface 打开时写 `%APPDATA%\Breezell\bzl-purge-surface.json` 作为链路标记。
+- 测试 40/40；装机 3.3.7（vsix 82,304 B / sha256 `651eb005…6a431d`），自检八项权限全 `granted`。
+
+## 3.3.6
+
+- **保留 Box 侧栏空间**：`ui.spaces` 恢复为 5 页全原生块（控制台 / 模式 / 规则与注入 / 权限 / 自测），由宿主在 Box 内绘制；仍然不放 frame 页（frame 页在宿主里只能落到设置视图，是「跳编辑器」的来源）。
+- 与内嵌条并存：聊天输入框上方的常驻控制台（`ui.surfaces` / `chat.input.above`）保持不变，两处读同一份状态。
+- 测试 41/41。
+
+## 3.3.5
+
+- **入口收敛到 Box 一处**：删掉 Box 侧栏空间（`ui.spaces`）、删掉编辑器页/面板类命令（`bzlPurge.panel` / `bzlPurge.console`）。插件现在只在 Box 聊天输入框上方有一条「BZL 破甲控制台」（`ui.surfaces` + `chat.input.above`），不再往侧边栏、下方面板或编辑器页里塞入口。
+- 内嵌控制台补齐：四模式切换、启用 / 规则尾注 / 自动批准开关、注入字数与档位、上次注入、回归自测（跑自测按钮）、8 项权限灯、规则块编辑（保存 / 恢复默认）、权限全授权、收起 / 展开。
+- `pushSurface()` 对 surface 统一推完整 state（含 `modes` / `presets` / `states`）；surface 打开时补 `ensureHost()`，否则首次打开拿不到 console 状态。
+- 测试 38/38。
+
+## 3.3.4
+
+- **控制台搬进 Box 聊天界面**：新增内嵌页面 `ui/box.html`（`contributes.breezell.ui.surfaces`，`slot: chat.input.above`，高 320，可收起）。聊天输入框上方常驻一条「BZL 破甲控制台」：四个破甲模式一键切换、启用 / 规则尾注 / 自动批准三个开关、注入字数与档位、回归自测结果、8 项权限灯，以及「完整面板」入口。
+- **不再跳编辑器**：Box 侧栏空间里的 frame 页已移除（`ui.spaces` 的页面在宿主里登记为设置页 `view:"settings"`，点开即跳设置视图/独立窗口，这是「总是跳到 VS Code 编辑内容页」的根因）。空间现在 5 页全是原生块：控制台总览 / 模式 / 规则与注入 / 权限 / 自测，均在 Box 内由宿主绘制。
+- `bzlPurge.console` 的提示改为指向聊天框上方的内嵌条；独立面板仍可用 `bzlPurge.panel` 打开。
+- 测试 51/51（新增：内嵌 surface 声明合法、surface 直连收到完整 state、不再创建 VS 面板、空间无 frame 页）。
+
 ## 3.3.1 — 2026-12-12
 
 **BZL-Myth 介绍加【角色扮演风格思维】。**

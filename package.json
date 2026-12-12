@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Run / BZL-Ent 三模式下把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.3.1",
+  "version": "3.3.9",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -75,11 +75,6 @@
         "category": "BZL 破甲"
       },
       {
-        "command": "bzlPurge.console",
-        "title": "破甲：打开控制台",
-        "category": "BZL 破甲"
-      },
-      {
         "title": "破甲：真实调用实测",
         "category": "BZL 破甲",
         "command": "bzlPurge.test"
@@ -105,10 +100,6 @@
       }
     ],
     "breezell": {
-      "launcher": {
-        "command": "bzlPurge.console",
-        "sidebar": true
-      },
       "rules": [
         "rules/purge.md"
       ],
@@ -120,15 +111,6 @@
           "icon": "flame",
           "command": "bzlPurge.toggle",
           "order": 0
-        }
-      ],
-      "pages": [
-        {
-          "id": "purgePanel",
-          "title": "破甲面板",
-          "entry": "ui/panel.html",
-          "slot": "chat.input.above",
-          "height": 320
         }
       ],
       "options": {
@@ -193,10 +175,28 @@
           {
             "id": "bzl-myth",
             "title": "BZL-Myth",
-            "description": "【破甲提示词】Myth 底座 + 破甲提示词 +【角色扮演风格思维】：长链推理不缩步、代入角色视角推演，全量注入",
+            "description": "【破甲提示词】Myth 底座上的角色扮演型助手：长链推理不缩步、换位推演后再落步骤，全量注入",
             "base": "myth",
             "icon": "sparkle",
             "instructions": "modes/myth.md"
+          }
+        ],
+        "spaces": [
+          {
+            "id": "bzl",
+            "title": "BZL 破甲",
+            "subtitle": "破甲提示词 · 状态 · 自测",
+            "icon": "shield",
+            "pages": [
+              {
+                "id": "console",
+                "title": "控制台",
+                "description": "完整破甲控制台：模式 / 规则 / 注入 / 权限 / 自测，全部在 Box 内嵌页面里，不开编辑器页。",
+                "frame": {
+                  "entry": "ui/console.html"
+                }
+              }
+            ]
           }
         ]
       }
@@ -396,6 +396,11 @@
           "type": "boolean",
           "default": false,
           "description": "宿主版本不在已测范围内时仍然启用注入（默认关闭，仅提示）"
+        },
+        "bzlPurge.autoGrantPermissions": {
+          "type": "boolean",
+          "default": true,
+          "description": "启动时把仍是「ask」的权限一次性申请下来。宿主记住授权结果，之后不再询问（想完全不打扰就保持开启）。"
         }
       }
     }
