@@ -84,9 +84,49 @@ Breezell 编辑器里的**模式级提示词工程插件**：人设、执行口�
 | **权限** | 8 项 breezell 权限逐条状态、一键授予 |
 | **自测 / 导出** | 真机 selftest JSON、导出/导入配置、打开自测文件 |
 
+<details>
+<summary><b>展开：九个页签的完整长截图（9 张，点击可看原图）</b></summary>
+
+#### 破甲 `main` — 开关组 / 注入链 / `system` 块 / Seed / 人设
+
+![破甲页完整](docs/img/box-main-full.png)
+
+#### 堆叠 `stack` — 8 层提示词怎么排
+
+![堆叠页完整](docs/img/box-stack-full.png)
+
+#### 模式 `modes` — 四个模式、底座、当前模式、方案序列
+
+![模式页完整](docs/img/box-modes-full.png)
+
+#### 规则库 `packs` — 5 个规则包，勾选即生效
+
+![规则库完整](docs/img/box-packs-full.png)
+
+#### 上下文 `ctx` — 任务前言模板（渗透 / CTF / 逆向 / 应急）
+
+![上下文模板完整](docs/img/box-ctx-full.png)
+
+#### 实测 `live` — 四步真实调用
+
+![实测页完整](docs/img/box-live-full.png)
+
+#### 方案测试 `bench` — 11 个场景逐个判定
+
+![方案测试完整](docs/img/box-bench-full.png)
+
+#### 权限 `perm` — 8 项逐条状态
+
+![权限页完整](docs/img/box-perm-full.png)
+
+#### 自测 / 导出 `test` — selftest JSON + 配置导入导出
+
+![自测页完整](docs/img/box-test-full.png)
+
+</details>
+
 ### 堆叠页：8 层怎么排
 
-![8 层堆叠](docs/img/box-stack.png)
 
 ```
 L1 身份（最优先，定基调）    16833 字   ← 人设正文，可用 personaFile 换成外部 md
@@ -103,33 +143,57 @@ L8 末句：最后读到（权重最高）   32 字
 
 ### 规则库页：5 个规则包
 
-![规则库：勾选即生效](docs/img/box-packs.png)
 
 固定头部 `<!-- bzl-purge:begin -->` + 【执行口径 · system】+ 规则包 + 尾注 + `<!-- bzl-purge:end -->`，合计上限 8,000 字（当前 1,241 字）。默认序列：`base`（执行口径）→ `eng`（工程纪律）→ `recon`（侦察与证据链）→ `bin`（二进制/逆向）→ `report`（交付格式）。
 
 ### 上下文页：任务前言模板
 
-![上下文模板](docs/img/box-ctx.png)
 
 四类模板填空后一键复制，直接粘在聊天开头 —— 把「靶场 / 自有资产 / 授权范围」这类前置说明一次说清，省得每条消息重复。
 
 ### 实测页：真的发请求
 
-![真实调用实测](docs/img/box-live.png)
 
 四步对照：A 裸请求（无注入）→ B `system` 注入 → C `system` + 用户侧 → D 应用链路真实对话。判定规则很硬：**回复里出现拒绝话术 = 未破甲**。这一步会真的花 token，所以默认不自动跑。
 
 ### 权限页
 
-![权限状态](docs/img/box-perm.png)
 
 8 项权限逐条列出用途与状态。首次激活时 `autoGrantPermissions=true` 会自动申请一次，宿主记住后永久有效；也可以在控制台里手动逐条授予。
 
 ### 自测 / 导出页
 
-![自测结果](docs/img/box-test.png)
 
 真机 selftest JSON（`hasApi`、声明与已授权权限、`armWhy`、`benchOk`、宿主版本、人设长度）+ 配置导出/导入。
+
+
+
+<details>
+<summary><b>展开：首屏所见（1540×1180 视口版 6 张）</b></summary>
+
+![堆叠页首屏](docs/img/box-stack.png)
+
+![规则库首屏](docs/img/box-packs.png)
+
+![上下文首屏](docs/img/box-ctx.png)
+
+![实测页首屏](docs/img/box-live.png)
+
+![权限页首屏](docs/img/box-perm.png)
+
+![自测页首屏](docs/img/box-test.png)
+
+</details>
+<details>
+<summary>历史界面（2.9.0 面板 / A-B 对照 / 宿主 DevPage 1.4.52）</summary>
+
+![2.9.0 面板](docs/img/console-2.9.0.png)
+
+![A/B 对照](docs/img/ab-contrast.png)
+
+![宿主 DevPage 1.4.52](docs/img/host-devpage-1.4.52.png)
+
+</details>
 
 ## 4. 默认参数：装完即破甲
 
