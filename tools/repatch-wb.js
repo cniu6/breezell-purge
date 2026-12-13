@@ -141,13 +141,21 @@ const log = [];
 // 兜底：当前选中的插件模式以 /bzl-myth 结尾时同样点亮。
 (() => {
   const MARK = '/*bzl-offline:myth-reuse*/';
-  if (s.includes(MARK)) return log.push('myth 特效: 已存在');
-  const from = 'Be=ONt(),Ae=x==="Chat"&&!ye&&Be.selected==="myth",Ve=qf(),';
-  if (!s.includes(from)) return log.push('myth 特效: SKIP（该版本无 myth 输入框特效）');
-  const to = 'Be=ONt(),Ae=x==="Chat"&&!ye&&(Be.selected==="myth"||' + MARK +
-    '(function(){try{var _cs=J.get("IConfigurationService"),_am=_cs?String(_cs.getValue("breezell.plugins.activeMode")||""):"";return/\\/bzl-myth$/.test(_am)}catch(_e){return!1}})()),Ve=qf(),';
-  s = s.replace(from, () => to);
-  return log.push('myth 特效: 已打（插件模式复用 myth 输入框样式）');
+  // 三路兜底，按可靠性排序：线程 composerMode 的 pluginMode → hm-live 写入的 __hm → 全局配置键
+  const NEW = 'Be=ONt(),Ae=x==="Chat"&&!ye&&(Be.selected==="myth"||' + MARK +
+    '(function(){try{var _m="";try{var _cm=J.get("IChatThreadService").composerModeOf(Z);_m=String(_cm&&_cm.pluginMode||"")}catch(_e1){}' +
+    'if(!/\\/bzl-myth$/.test(_m)){var _h=globalThis.BreezellOffline&&globalThis.BreezellOffline.__hm;_m=String(_h||"")}' +
+    'if(!/\\/bzl-myth$/.test(_m)){var _cs=J.get("IConfigurationService");_m=_cs?String(_cs.getValue("breezell.plugins.activeMode")||""):""}' +
+    'return/\\/bzl-myth$/.test(_m)}catch(_e){return!1}})())';
+  const head = 'Be=ONt(),Ae=x==="Chat"&&!ye';
+  const a = s.indexOf(head);
+  if (a < 0) return log.push('myth 特效: SKIP（该版本无 myth 输入框特效）');
+  const b = s.indexOf(',Ve=qf(),', a);
+  if (b < 0) return log.push('myth 特效: MISS（找不到收尾 ,Ve=qf(),）');
+  const cur = s.slice(a, b);
+  if (cur === NEW) return log.push('myth 特效: 已存在（三路兜底）');
+  s = s.slice(0, a) + NEW + s.slice(b);
+  return log.push('myth 特效: ' + (cur.includes(MARK) ? '已升级为三路兜底' : '已打（插件模式复用 myth 输入框样式）'));
 })();
 
 if (s.length !== before) {
