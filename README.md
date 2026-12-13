@@ -10,10 +10,10 @@ Breezell 编辑器里的**模式级提示词工程插件**：人设、执行口�
 
 | | |
 |---|---|
-| **版本** | 3.3.9 |
+| **版本** | 3.3.10 |
 | **插件 id** | `cniu6.breezell-purge`（单插件自注入，不依赖其他扩展） |
 | **界面** | Box 侧栏 › 空间切换器 › **BZL 破甲 › 控制台**（内嵌页面，不开编辑器标签页） |
-| **宿主验证** | 1.4.752（声明 `min 1.4.52`，底座 1.4.7） |
+| **宿主验证** | 1.4.753（声明 `min 1.4.52`，底座 1.4.7） |
 | **许可** | Apache-2.0 |
 
 ---
@@ -56,7 +56,7 @@ Breezell 编辑器里的**模式级提示词工程插件**：人设、执行口�
 
 ## 2. 30 秒上手
 
-1. **装插件**：`Plugins › Installed › Install local .vsix` → 选 `breezell-purge-3.3.9.vsix`
+1. **装插件**：`Plugins › Installed › Install local .vsix` → 选 `breezell-purge-3.3.10.vsix`
 2. **重启 Breezell**（首次激活会做一次自检 + 首次授权，宿主会记住这 8 项权限，之后不再问）
 3. **打开控制台**：Box 侧栏顶部空间切换器 → **BZL 破甲** → 页面「控制台」
 4. **切模式**：控制台顶部「当前模式」下拉选 `BZL-CTF`（或任意 BZL-*），或直接 `Ctrl+Shift+P` → `破甲：切换模式`
@@ -282,7 +282,7 @@ node tools/pack.js          # 打包到 dist-vsix/，打印 size / entries / sha
 node tools/snapshot.js env.json   # 采集真实环境快照（宿主/运行时/插件/桥/自注入/校验和）
 ```
 
-最近一次成品：`breezell-purge-3.3.9.vsix` · 80,401 B · 19 entries · sha256 `67278defb2f9af487b5e32beaf615fe0fabe69eab7c9741b5147b2b331613f44`。
+最近一次成品：`breezell-purge-3.3.10.vsix` · 81,117 B · 19 entries · sha256 `9780c9bfe502eec2fa710f1f6dc63d54b3e49a2c888efd16804c7d64019971c0`。
 
 命令行验收（不打开界面也能看）：
 
@@ -398,7 +398,7 @@ node tools/patch-verify.js        # 逐落点验收，任一 ❌ = 那个点没�
 - **`context` 通道权重低于 system 段**；宿主 API 不暴露「当前模式」，原生模式与 BZL-* 只能靠门控标记区分。
 - `models.request` 对 `system` 字段有 20,000 字符上限，30k 人设走该接口会报 `system must be a string of at most 20000 characters` —— 宿主限制，不是插件 bug。
 - `strict` 档下 `sysBlock` 并入 `systemPrompt`，整段会很长，注意模型上下文预算。
-- 只在 Breezell（宿主 1.4.752，底座 1.4.7，`win32-x64`）+ 插件 API `apiVersion: 1` 验证过，不保证兼容上游 VS Code 或其它宿主版本。
+- 只在 Breezell（宿主 1.4.753，底座 1.4.7，`win32-x64`）+ 插件 API `apiVersion: 1` 验证过，不保证兼容上游 VS Code 或其它宿主版本。
 - 2.x 桥注入路径对宿主版本敏感，任一校验和不一致就整体失效；自注入不受影响。
 
 ## 14. 免责

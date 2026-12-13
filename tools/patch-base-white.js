@@ -89,6 +89,11 @@ for (const root of roots(process.argv.slice(2))) {
   if (!fs.existsSync(out)) { console.log('  没有 out/，跳过'); continue; }
   const r1 = patchFile(path.join(out, 'vs', 'workbench', 'workbench.desktop.main.js'), 'wb', 'vs/workbench/workbench.desktop.main.js');
   if (r1) changed.push(r1);
+  // main 进程：1.4.753 起主进程 bundle 从 main.app.js(102KB 壳) 换成 main.electron.js(3.6MB)，白名单也随之搬家
+  const r0 = patchFile(path.join(out, 'main.electron.js'), 'main.electron', 'main.electron.js');
+  if (r0) changed.push(r0);
+  const r0b = patchFile(path.join(out, 'main.app.js'), 'main.app(壳)', 'main.app.js');
+  if (r0b) changed.push(r0b);
   const r2 = patchFile(path.join(out, 'vs', 'workbench', 'api', 'node', 'extensionHostProcess.js'), 'exhost', 'vs/workbench/api/node/extensionHostProcess.js');
   if (r2) changed.push(r2);
   const r3 = patchFile(path.join(out, 'vs', 'workbench', 'api', 'worker', 'extensionHostWorkerMain.js'), 'worker', 'vs/workbench/api/worker/extensionHostWorkerMain.js');

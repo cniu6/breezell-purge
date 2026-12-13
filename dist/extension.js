@@ -734,6 +734,34 @@ function activate(ctx) {
     vscode.window.showInformationMessage('BZL 破甲 · API=' + (rec.hasApi ? 'available' : 'none') + ' · enabled=' + rec.enabled + ' · 模式=' + rec.currentMode + ' · 注入=' + rec.injectMode + ' · 规则 ' + rec.rulesLen + ' 字 · 尾注 ' + rec.tailLen + ' 字');
   }));
 
+  // 3.3.10：控制台的唯一入口是 Box 空间（contributes.breezell.ui.spaces + frame 内嵌页）。
+  // 这条命令只做引导：宿主有 space API 就提示用户去 Box 顶部切换器，不再开编辑器 webview。
+  // 与 local.breezell-offline 的 offline.console「打开控制台（Box 空间）」行为一致。
+  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.console', async () => {
+    let hasSpace = false;
+    try { hasSpace = __hasSpaces() && !!(B() && B().ui && typeof B().ui.setState === 'function'); } catch (e) { hasSpace = false; }
+    if (hasSpace) {
+      try { spaceState(); } catch (e) { }
+      try { vscode.window.showInformationMessage('BZL 破甲：请在 Box 顶部空间切换器选择「BZL 破甲 › 控制台」进入完整面板。'); } catch (e) { }
+      return;
+    }
+    log('ui.spaces 不可用，回退编辑器面板（宿主 < 1.4.691 或 ui.contribute 权限未授予）');
+    return openConsole();
+  }));
+
+  // 3.3.10：补上 3.3.0 起就声明却一直没注册的 bzlPurge.ctx（命令面板点它会报 command not found）
+  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.ctx', async () => {
+    try {
+      const CTX = require('./ctx');
+      const tplId = (cfg().get('ctxTemplate', '') || '').trim() || (CTX.CTX_TEMPLATES[0] || {}).id;
+      const draft = ((cfg().get('ctxDraft', {}) || {})[tplId]) || {};
+      const text = CTX.composeCtx(tplId, draft);
+      await vscode.env.clipboard.writeText(text);
+      const t = CTX.ctxById(tplId) || CTX.CTX_TEMPLATES[0];
+      vscode.window.showInformationMessage('BZL 破甲：任务上下文前言已复制（' + (t ? t.title : tplId) + ' · ' + text.length + ' 字），贴在聊天开头即可');
+    } catch (e) { log('ctx ' + e); }
+  }));
+
   ctx.subscriptions.push(vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration(CFG)) { try { syncSystem(); } catch (err) { } pushSurface(); } }));
 
   setTimeout(async () => {

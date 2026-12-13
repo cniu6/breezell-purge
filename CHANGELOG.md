@@ -2,6 +2,20 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.10 — 2026-12-13
+
+**对齐 `local.breezell-offline` 的「打开控制台（Box 空间）」：命令只做引导，不开编辑器 webview；适配宿主 1.4.753。**
+
+- 新增命令 `bzlPurge.console`「破甲：打开控制台（Box 空间）」：宿主有 `breezell.ui.setState`（1.4.691+）时只提示「请在 Box 顶部空间切换器选择「BZL 破甲 › 控制台」」并补推一次 state；没有 space API 才回退 `openConsole()` 的编辑器面板。与 offline 的 `offline.console` 行为逐条一致。
+- 补注册 `bzlPurge.ctx`：3.3.0 起 `package.json` 就声明了这个命令（「复制任务上下文前言」）但 `dist/extension.js` 从未注册 ⇒ 命令面板点它报 `command not found`。现在按 `ctxTemplate` / `ctxDraft` 生成前言并写剪贴板。
+- `breezell.supportedHost.tested` 加 `1.4.753`，`note` 改为「Box 空间是唯一入口 + 1.4.753 已适配」。
+- 宿主侧适配（`tools/patch-approve.js` / `patch-base-white.js` / `patch-verify.js`）：
+  - `patch-approve.js`：计划卡片通知门从写死变量名的明文规则改为正则 `notifyPlanApproval:!(\w+)\.autoExecutePlanCard`。真因：1.4.753 把前缀变量从 `n` 换成 `o`，明文规则 MISS ⇒ `patch-verify` 一直报「计划卡片自动执行」未打。
+  - `patch-base-white.js`：白名单落点增加 `out/main.electron.js`（1.4.753 主进程代码搬到这里，`main.app.js` 只剩 102 KB 引导壳），`main.app.js` 保留标签 `main.app(壳)`，MISS 不再算异常。
+  - `patch-verify.js`：`main 进程白名单` 判据优先读 `main.electron.js`，回退 `main.app.js`。
+- 结果：`patch-all.js` 对 1.4.753 打出 `whitelist 59 / hmLive 1 / hmGate 1 / cmdBridge 1 / approveAll 9`，`patch-verify` **66/69 ❌=0**（3 项 `➖` 是该宿主无此函数，非失败）。
+- 测试 **40/40 PASS**（`_v330_test.js` 的两条「命令表不许有 panel/console」断言按新口径改成「不许有 panel；console 必须是引导函数」）。
+
 ## 3.3.9 — 2026-12-12
 
 **入口只剩 Box 一个：删掉聊天框上方面板与侧栏启动器。**

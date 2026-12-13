@@ -17,7 +17,9 @@ for(const r of roots){
   const wb=rd(path.join(r.dir,'out','vs','workbench','workbench.desktop.main.js'))||'';
   const eh=rd(path.join(r.dir,'out','vs','workbench','api','node','extensionHostProcess.js'))||'';
   const wk=rd(path.join(r.dir,'out','vs','workbench','api','worker','extensionHostWorkerMain.js'))||'';
-  const mapp=rd(path.join(r.dir,'out','main.app.js'))||'';
+  // main 进程：1.4.753 起主进程 bundle 从 main.app.js(102KB 壳) 换成 main.electron.js(3.6MB)
+  const melec=rd(path.join(r.dir,'out','main.electron.js'))||'';
+  const mapp=melec || (rd(path.join(r.dir,'out','main.app.js'))||'');
 
   add(r.name,'wb 白名单含 entanglement/myth', /\["normal","plan","analyze","agent","entanglement"(?:,"myth")?\]/.test(wb));
   add(r.name,'wb hm-live 模式同步', wb.includes('/*bzl-offline:hm-live*/'));
@@ -40,7 +42,7 @@ for(const r of roots){
   add(r.name,'wb 审批: agent_mode_switch 自动接收', /"agent_mode_switch"\),\/\*bzl-offline:approve-all\*\/setTimeout\(\(\)=>\{try\{this\.acceptAgentModeSwitch\(/.test(wb));
   add(r.name,'exhost 白名单含 entanglement/myth', eh.includes('"entanglement"') && eh.includes('"myth"'));
   add(r.name,'worker 白名单含 entanglement/myth', wk.includes('"entanglement"') && wk.includes('"myth"'));
-  add(r.name,'main.app 白名单', mapp? mapp.includes('"entanglement"') : null, mapp?'':'无 main.app.js');
+  add(r.name,'main 进程白名单', mapp? mapp.includes('"entanglement"') : null, mapp?'':'无 main.electron.js / main.app.js');
 
   const pj=(()=>{try{return JSON.parse(fs.readFileSync(path.join(r.dir,'product.json'),'utf8'));}catch(e){return null;}})();
   for(const rel of ['vs/workbench/workbench.desktop.main.js','vs/workbench/api/node/extensionHostProcess.js']){
