@@ -134,6 +134,22 @@ const log = [];
   log.push('命令桥: 已打');
 })();
 
+// ---------- 5. myth 输入框特效兼容插件模式 ----------
+// 1.4.753 给 chatMode=myth 加了独立输入框样式（bzmy-frame / bzmy-on + 光效），判定写死成
+// Be.selected==="myth"。插件模式（plugin:<ext>/bzl-myth，base=myth）在 composerModeOf().chatMode
+// 拿到的是 base，但模式模型走 pluginMode，字面值不一定等于 "myth"，样式就不亮。
+// 兜底：当前选中的插件模式以 /bzl-myth 结尾时同样点亮。
+(() => {
+  const MARK = '/*bzl-offline:myth-reuse*/';
+  if (s.includes(MARK)) return log.push('myth 特效: 已存在');
+  const from = 'Be=ONt(),Ae=x==="Chat"&&!ye&&Be.selected==="myth",Ve=qf(),';
+  if (!s.includes(from)) return log.push('myth 特效: SKIP（该版本无 myth 输入框特效）');
+  const to = 'Be=ONt(),Ae=x==="Chat"&&!ye&&(Be.selected==="myth"||' + MARK +
+    '(function(){try{var _cs=J.get("IConfigurationService"),_am=_cs?String(_cs.getValue("breezell.plugins.activeMode")||""):"";return/\\/bzl-myth$/.test(_am)}catch(_e){return!1}})()),Ve=qf(),';
+  s = s.replace(from, () => to);
+  return log.push('myth 特效: 已打（插件模式复用 myth 输入框样式）');
+})();
+
 if (s.length !== before) {
   fs.writeFileSync(WB, s);
   const pjP = path.join(ROOT, 'product.json');

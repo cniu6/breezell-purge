@@ -2,6 +2,15 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.11 — 2026-12-13
+
+**BZL-Myth 复用原生 myth 的独立输入框样式（宿主 1.4.753 新增能力）。**
+
+- 真因：宿主 1.4.753 给 `chatMode==="myth"` 加了独立输入框外观 —— `tVc()` 产出 `bzmy-frame bzmy-on` 类名，`Dsa` 注入金色描边与流光，`iVc()` 产出 mode pill 的 `bzmy-*` 类。但点亮条件是写死的 `Ae=x==="Chat"&&!ye&&Be.selected==="myth"`，而 `Be.selected` 来自 `composerModeOf(thread).chatMode`；插件模式（`plugin:cniu6.breezell-purge/bzl-myth`，`base:"myth"`）在模式模型里走 `pluginMode` 字符串，字面值不一定等于 `"myth"` ⇒ 切到 BZL-Myth 时输入框仍是素框。
+- 修法：`tools/repatch-wb.js` 增加第 5 个落点（标记 `/*bzl-offline:myth-reuse*/`），把判定扩成「`Be.selected==="myth"` 或当前插件模式以 `/bzl-myth` 结尾」。兜底读同作用域已有的 `J=$i()` → `IConfigurationService` → `breezell.plugins.activeMode`；该键不存在时 `getValue` 返回空串，正则不匹配 ⇒ 行为与打补丁前一致，安全降级。
+- 覆盖范围：只有 1.4.753 的 workbench 有 myth 输入框特效，1.4.752 与 install 底座跳过（`patch-verify` 记 `➖ 该版本无 myth 输入框特效`）。
+- 结果：`patch-all.js` 对 1.4.753 打满 5 个落点，`patch-verify` **67/72 ❌=0**，`node --check` 通过，`product.json` checksums 同步。
+- 生效前提：补丁改的是宿主磁盘上的 bundle，**必须重启 Breezell**；离线补丁再次热更新后重跑 `node tools/patch-all.js` 会自动补回（幂等）。
 ## 3.3.10 — 2026-12-13
 
 **对齐 `local.breezell-offline` 的「打开控制台（Box 空间）」：命令只做引导，不开编辑器 webview；适配宿主 1.4.753。**

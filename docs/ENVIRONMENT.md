@@ -23,8 +23,8 @@
 | 项 | 实际值 |
 |---|---|
 | 插件 id | `cniu6.breezell-purge` |
-| 版本 | `3.3.9`（2026-12-12） |
-| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.9` |
+| 版本 | `3.3.11`（2026-12-13） |
+| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.11` |
 | 同机另一扩展 | `local.breezell-offline-3.4.8`（3.4.8 新增 `pMid` 中段注入，与本插件无关） |
 | 声明权限（8 项） | `chat.intercept` `chat.read` `chat.events` `chat.approve` `chat.send` `models.request` `agent.hooks` `ui.contribute` |
 | 四模式 | `bzl-ctf@agent` `bzl-fast@agent` `bzl-ent@entanglement` `bzl-myth@myth`（3.3.0 起 BZL-Run → BZL-Fast） |
@@ -643,3 +643,13 @@ node --check      三根全 OK
 - 同一个 state 名只能绑定一种块类型；空间页用 `frame` 时不要在 `onDidOpenSurface` 里等 `frame` 的块回调，直接按 `surfaceId` 前缀 `space:<space>/<page>` 匹配。
 - `frame` 页的 `acquireVsCodeApi()` 与编辑器 webview 同签名，但发 `{ __breezellSurfaceHeight: n }` 只对 surfaces 生效，space 帧页用于改高度无效果。
 - 版本号一变，`tools/_v330_test.js` 的版本断言必须读 `package.json`，否则 bump 就 FAIL。
+## 26. 1.4.753 适配记录（2026-12-13）：主进程搬家 + myth 输入框样式
+
+- 宿主 `1.4.753`（`hot-runtime\1.4.753-edb02ed678f1`），插件装 `cniu6.breezell-purge-3.3.11`，同机离线补丁为 `local.breezell-offline-3.6.5`（其 `BREEZELL_SUPPORTED = "1.4.753"`）。
+- 主进程 bundle 搬家：`out/main.app.js` 从 3.5 MB 缩到 102 KB 引导壳，实际代码在 `out/main.electron.js`（3.6 MB）⇒ `patch-base-white.js` 两个都看（`main.electron` / `main.app(壳)`），`patch-verify.js` 优先读 `main.electron.js`。
+- 审批「计划卡片自动执行」门：753 把前缀变量名从 `n` 换成 `o`（`notifyPlanApproval:!o.autoExecutePlanCard`）⇒ `patch-approve.js` 的明文规则改成正则 `notifyPlanApproval:!(\w+)\.autoExecutePlanCard`。
+- `hm-gate` 落点 MISS 的真因不是宿主结构变了，而是 `patch-all.js` 跑在离线补丁注入 `pSys:function` 桥之前；offline 打桥后重跑即命中（`repatch-wb.js` 的 need 列表已按 `pSys:function` 是否存在决定是否算缺失）。
+- 结果：三根 `patch-verify` **67/72 ❌=0**；`marks` 三根 `whitelist 59/59/57 · hmLive 1 · hmGate 1 · cmdBridge 1 · approveAll 9`。
+- myth 输入框样式：753 新增 `bzmy-frame/bzmy-on`（`tVc` 生成类名）、金色描边与流光（`Dsa`）、`bzmy-pill` 模式标签（`iVc`），点亮条件写死 `Be.selected==="myth"`。插件模式 `plugin:cniu6.breezell-purge/bzl-myth`（`base:"myth"`）在模式模型里走 `pluginMode`，拿不到该字面值 ⇒ `repatch-wb.js` 第 5 落点 `/*bzl-offline:myth-reuse*/` 兜底读 `IConfigurationService` 的 `breezell.plugins.activeMode`，以 `/bzl-myth` 结尾时同样点亮；键不存在时 `getValue` 返回空串，行为与打补丁前一致。
+- 「打开控制台（Box 空间）」：753 wb 里 `openSpace / focusSpace / activateSpace` 全部 MISS，只有 `onDidOpenSurface` ⇒ 插件无法主动切换 Box 空间，`bzlPurge.console` 只做引导提示（与 offline 的 `offline.console` 逐条一致）。
+- 自检 `40/40 PASS`；成品 `breezell-purge-3.3.11.vsix` · 81,181 B · 19 entries · sha256 `6796356b03ce3d4fbcd1d48c76e8aba43d5c66b181958be9c0732b481d09b775`。
