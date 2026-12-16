@@ -23,9 +23,9 @@
 | 项 | 实际值 |
 |---|---|
 | 插件 id | `cniu6.breezell-purge` |
-| 版本 | `3.3.12`（2026-12-16） |
-| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.12` |
-| 同机另一扩展 | `local.breezell-offline-3.4.8`（3.4.8 新增 `pMid` 中段注入，与本插件无关） |
+| 版本 | `3.3.13`（2026-12-17） |
+| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.13` |
+| 同机另一扩展 | `local.breezell-offline-3.6.9`（1.4.757 上自停用：`.breezell-offline-deactivated`，补丁仍在磁盘；本插件自注入不依赖它） |
 | 声明权限（8 项） | `chat.intercept` `chat.read` `chat.events` `chat.approve` `chat.send` `models.request` `agent.hooks` `ui.contribute` |
 | 四模式 | `bzl-ctf@agent` `bzl-fast@agent` `bzl-ent@entanglement` `bzl-myth@myth`（3.3.0 起 BZL-Run → BZL-Fast） |
 | 贡献点（3.3.9） | `breezell.rules`1 / `breezell.buttons`1（`chat.input.toolbar`）/ `breezell.options`1 卡 13 项 / `breezell.ui.modes`4 / `breezell.ui.spaces`1 空间 1 帧页。**已删** `breezell.pages`（聊天框上方面板）与 `breezell.launcher`（侧栏启动器） |
@@ -662,3 +662,15 @@ node --check      三根全 OK
 - myth 输入框特效：753 是 `Be=ONt(),Ae=x==="Chat"&&!ye&&Be.selected==="myth",Ve=qf()`、`J=$i()`、`Z=dS()`；756 变成 `ye=azt(),_e=x==="Chat"&&!Re&&ye.selected==="myth",Be=Ig()`、`X=fi()`、`te=SS()`。`tools/repatch-wb.js` 第 5 落点改为正则捕获「判定变量/图片模式变量/selected 变量/配置服务访问器（`X=fi()`）/线程变量（`setThreadImageMode(<var>`）」；`tools/patch-verify.js` 的 `hasMythFx` 改为 `/\.selected==="myth"/`。
 - 结果：`repatch-wb.js` 对 756 输出 `myth 特效: 已打 (cfg=X, thread=te)`，`patch-verify` 全量 **68/72 ❌=0**（4 项 `➖` 是该宿主无此函数）；`node --check` OK。
 - 自检 `40/40 PASS`；成品 `breezell-purge-3.3.12.vsix` · 81,271 B · 19 entries · sha256 `06bf6e367e3959d3fe808ee3ff93f8058a6a49c699dfaaf545381badee4613dd`。
+
+## 28. 1.4.757 适配记录（2026-12-17）：同构宿主的例行跟打 + offline 3.6.9 停用
+
+- 宿主 `1.4.757`（`hot-runtime\1.4.757-86e9406bdf06`，sha256 `86e9406bdf0601ea38f2d2098a150bb3dc26b7e07efd96629d2ce40de5ad699f`），`current.json` previousVersion 1.4.756；插件装 `cniu6.breezell-purge-3.3.13`，同机离线补丁 `local.breezell-offline-3.6.9`。
+- 刚升级未打补丁时 `patch-verify` 51/72 ❌=13（白名单/hm-live/hm-gate/pSys/命令桥/审批门/myth 特效/子代理模型/计划执行判定/agent_mode_switch + exhost/worker），属旧宿主未打，不是新形态。
+- 跟打：
+  - `node tools/patch-all.js` → `F30 白名单`、`hm-live`、`hm-gate`、`命令桥`、审批全放行、`myth 特效` 全部已就位（`repatch-wb.js` 四落点已存在，无改动）。
+  - `node tools/patch-base-white.js --all` → 757 `main.electron @1728430`（`WefwVstUmYE0Pn`）、`exhost @1280381`（`pl1XuMlzxkoY0X`）、`worker @1157271`（`mHy+wXDpdoyy40`），同步 `product.json` 1 键；`main.app(壳)` 757/756/753 均 MISS 跳过；三份 `node --check` OK。
+- 形态对照：757 wb 原长 29,837,460、打后 29,850,086；myth 判定原文 `ye=azt(),_e=x==="Chat"&&!Re&&ye.selected==="myth",Be=Ig()`（@9001434，与 756 完全同构），打的标记在 @9013364 附近；`pSys:function`、`/*bzl-offline:caps*/`、`bzmy` 253、`breezell-myth-composer-fx-styles` 仍在。
+- offline 3.6.9：宿主 757 上自停用（`%APPDATA%\Breezell\.breezell-offline-deactivated`，日志 16:35:38Z「补丁仍在磁盘上，未自动还原」），运行时无 `BreezellOffline.pSys` 桥；插件的 hm-gate/命令桥对 `globalThis.BreezellOffline` 有存在判断，无桥回退原值，自注入模式 11/11 照常通过。
+- 结果：`patch-verify` 全量 **68/72 ❌=0**（4 项 `➖` 该宿主无此函数）；`marks.js` 三根 `whitelist 61/61/57`、`hmLive 1`、`hmGate 1`、`cmdBridge 1`、`approveAll 8`；`repatch-wb.js` 单跑 757 `无改动（四个补丁均已存在）`，`主审批门: MISS` 属正常。
+- 自检 `40/40 PASS`；成品 `breezell-purge-3.3.13.vsix` · 81,365 B · 19 entries · sha256 `82237685fe5f20252366b450cfb72417a3d39f4f96f6184e2792d614b5196ad7`；装机 `cniu6.breezell-purge-3.3.13` · 17 文件 · 210,262 B · extensions.json 21 条。

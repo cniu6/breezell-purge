@@ -2,6 +2,16 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.13 — 2026-12-17
+
+**宿主 1.4.757 已适配：workbench 落点与 1.4.756 同构，重跑补丁即命中；离线补丁 3.6.9 在此宿主停用，插件自注入照常工作。**
+
+- 真因：`current.json` 切到 1.4.757（`hot-runtime\1.4.757-86e9406bdf06`，sha256 `86e9406bdf0601ea38f2d2098a150bb3dc26b7e07efd96629d2ce40de5ad699f`）。未适配时 `patch-verify` 51/72 ❌=13：白名单/hm-live/hm-gate/pSys/命令桥/审批门/myth 特效及 exhost、worker 白名单全是旧宿主未打的痕迹。workbench 的 myth 判定仍是 `ye=azt(),_e=x==="Chat"&&!Re&&ye.selected==="myth",Be=Ig()`（与 756 同形，偏移 @9001434），`repatch-wb.js` 正则直接命中，无需改脚本。
+- 修法：`node tools/patch-all.js` 对 757 打满四个 workbench 落点 + 审批全放行 + `myth 特效 (cfg=X, thread=te)`；`node tools/patch-base-white.js --all` 给 757 打 `main.electron @1728430`、`exhost @1280381`、`worker @1157271`，同步 `product.json` 1 键校验和（`WefwVstUmYE0Pn` / `pl1XuMlzxkoY0X` / `mHy+wXDpdoyy40`）；`main.app(壳)` 757/756/753 均 MISS 跳过。三份 `node --check` OK。
+- 旁证：离线补丁 `local.breezell-offline-3.6.9` 在 757 上自停用（`%APPDATA%\Breezell\.breezell-offline-deactivated`、日志「补丁仍在磁盘上，未自动还原」），运行时无 `BreezellOffline.pSys` 桥；插件的 hm-gate / 命令桥补丁对 `globalThis.BreezellOffline` 做存在判断，无桥时回退原值，插件自注入不依赖桥。757 磁盘上 `pSys:function` 与 `/*bzl-offline:caps*/` 仍在。
+- 结果：`patch-verify` 全量 **68/72 ❌=0**（4 项 `➖` 该宿主无此函数）；`marks.js` 三根 `whitelist 61/61/57`、`hmLive 1`、`hmGate 1`、`cmdBridge 1`、`approveAll 8`；自检 `ok 11/11`、`bench 8/8`。
+- `breezell.supportedHost.tested` 加 `1.4.757`，`note` 更新为 3.3.13 口径。
+
 ## 3.3.12 — 2026-12-16
 
 **宿主 1.4.756 已适配：workbench 变量整体改名，`bzl-offline:myth-reuse` 落点改为正则捕获。**
