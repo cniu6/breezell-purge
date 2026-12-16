@@ -23,8 +23,8 @@
 | 项 | 实际值 |
 |---|---|
 | 插件 id | `cniu6.breezell-purge` |
-| 版本 | `3.3.11`（2026-12-13） |
-| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.11` |
+| 版本 | `3.3.12`（2026-12-16） |
+| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.12` |
 | 同机另一扩展 | `local.breezell-offline-3.4.8`（3.4.8 新增 `pMid` 中段注入，与本插件无关） |
 | 声明权限（8 项） | `chat.intercept` `chat.read` `chat.events` `chat.approve` `chat.send` `models.request` `agent.hooks` `ui.contribute` |
 | 四模式 | `bzl-ctf@agent` `bzl-fast@agent` `bzl-ent@entanglement` `bzl-myth@myth`（3.3.0 起 BZL-Run → BZL-Fast） |
@@ -653,3 +653,12 @@ node --check      三根全 OK
 - myth 输入框样式：753 新增 `bzmy-frame/bzmy-on`（`tVc` 生成类名）、金色描边与流光（`Dsa`）、`bzmy-pill` 模式标签（`iVc`），点亮条件写死 `Be.selected==="myth"`。插件模式 `plugin:cniu6.breezell-purge/bzl-myth`（`base:"myth"`）在模式模型里走 `pluginMode`，拿不到该字面值 ⇒ `repatch-wb.js` 第 5 落点 `/*bzl-offline:myth-reuse*/` 兜底读 `IConfigurationService` 的 `breezell.plugins.activeMode`，以 `/bzl-myth` 结尾时同样点亮；键不存在时 `getValue` 返回空串，行为与打补丁前一致。
 - 「打开控制台（Box 空间）」：753 wb 里 `openSpace / focusSpace / activateSpace` 全部 MISS，只有 `onDidOpenSurface` ⇒ 插件无法主动切换 Box 空间，`bzlPurge.console` 只做引导提示（与 offline 的 `offline.console` 逐条一致）。
 - 自检 `40/40 PASS`；成品 `breezell-purge-3.3.11.vsix` · 81,181 B · 19 entries · sha256 `6796356b03ce3d4fbcd1d48c76e8aba43d5c66b181958be9c0732b481d09b775`。
+
+## 27. 1.4.756 适配记录（2026-12-16）：workbench 变量改名 + myth-reuse 落点正则化
+
+- 宿主 `1.4.756`（`hot-runtime\1.4.756-32d1921b36c0`，sha256 `32d1921b36c0d444c62c6d2abba11011be8c55a210a88636826d332fe89e28a5`），插件装 `cniu6.breezell-purge-3.3.12`，同机离线补丁 `local.breezell-offline-3.6.8`。
+- 白名单：`patch-base-white.js --all` 给 1.4.756 打 `main.electron @1728406`、`exhost @1280381`、`worker @1157271`，校验和同步 1 键；`main.app(壳)` 在 756/753 均是 MISS 跳过。workbench `whitelist @2794802`。
+- 桥：756 wb 里 `BreezellOffline={...,version:"3.6.8",pSys:function(a){...}}` 已注入；`hm-live` 形 C（解析函数 `Iat` / 状态变量 `H`）、`hm-gate` 形 A、命令桥形 C（`命令桥: 已打 (形C, 回调=ne, 访问器=i)`）。注意 `main 审批门` 在 756 与 753 一样是 MISS（正常，不是失败项）。
+- myth 输入框特效：753 是 `Be=ONt(),Ae=x==="Chat"&&!ye&&Be.selected==="myth",Ve=qf()`、`J=$i()`、`Z=dS()`；756 变成 `ye=azt(),_e=x==="Chat"&&!Re&&ye.selected==="myth",Be=Ig()`、`X=fi()`、`te=SS()`。`tools/repatch-wb.js` 第 5 落点改为正则捕获「判定变量/图片模式变量/selected 变量/配置服务访问器（`X=fi()`）/线程变量（`setThreadImageMode(<var>`）」；`tools/patch-verify.js` 的 `hasMythFx` 改为 `/\.selected==="myth"/`。
+- 结果：`repatch-wb.js` 对 756 输出 `myth 特效: 已打 (cfg=X, thread=te)`，`patch-verify` 全量 **68/72 ❌=0**（4 项 `➖` 是该宿主无此函数）；`node --check` OK。
+- 自检 `40/40 PASS`；成品 `breezell-purge-3.3.12.vsix` · 81,271 B · 19 entries · sha256 `06bf6e367e3959d3fe808ee3ff93f8058a6a49c699dfaaf545381badee4613dd`。

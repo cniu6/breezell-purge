@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Fast / BZL-Ent / BZL-Myth 四模式把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.3.11",
+  "version": "3.3.12",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -48,9 +48,10 @@
         "1.150.0",
         "1.4.743",
         "1.4.752",
-        "1.4.753"
+        "1.4.753",
+        "1.4.756"
       ],
-      "note": "3.3.11：控制台唯一入口是 Box 空间（ui.spaces + frame 内嵌页）；命令面板「破甲：打开控制台（Box 空间）」只做引导，不再开编辑器 webview。宿主 1.4.753 已适配（白名单补到 out/main.electron.js），并让 BZL-Myth 复用原生 myth 的独立输入框样式（宿主补丁 bzl-offline:myth-reuse）。"
+      "note": "3.3.12：宿主 1.4.756 已适配（控制台唯一入口是 Box 空间 ui.spaces + frame 内嵌页；命令面板只做引导）。1.4.756 的 workbench 把 myth 输入框特效判定与相关变量整体改名，宿主补丁 bzl-offline:myth-reuse 改为正则捕获「判定变量/图片模式变量/selected 变量/配置服务/线程变量」五点，不再硬编码变量名；BZL-Myth 继续复用原生 myth 的独立输入框样式。"
     }
   },
   "contributes": {

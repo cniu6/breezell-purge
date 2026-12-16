@@ -141,21 +141,27 @@ const log = [];
 // 兜底：当前选中的插件模式以 /bzl-myth 结尾时同样点亮。
 (() => {
   const MARK = '/*bzl-offline:myth-reuse*/';
-  // 三路兜底，按可靠性排序：线程 composerMode 的 pluginMode → hm-live 写入的 __hm → 全局配置键
-  const NEW = 'Be=ONt(),Ae=x==="Chat"&&!ye&&(Be.selected==="myth"||' + MARK +
-    '(function(){try{var _m="";try{var _cm=J.get("IChatThreadService").composerModeOf(Z);_m=String(_cm&&_cm.pluginMode||"")}catch(_e1){}' +
-    'if(!/\\/bzl-myth$/.test(_m)){var _h=globalThis.BreezellOffline&&globalThis.BreezellOffline.__hm;_m=String(_h||"")}' +
-    'if(!/\\/bzl-myth$/.test(_m)){var _cs=J.get("IConfigurationService");_m=_cs?String(_cs.getValue("breezell.plugins.activeMode")||""):""}' +
-    'return/\\/bzl-myth$/.test(_m)}catch(_e){return!1}})())';
-  const head = 'Be=ONt(),Ae=x==="Chat"&&!ye';
-  const a = s.indexOf(head);
-  if (a < 0) return log.push('myth 特效: SKIP（该版本无 myth 输入框特效）');
-  const b = s.indexOf(',Ve=qf(),', a);
-  if (b < 0) return log.push('myth 特效: MISS（找不到收尾 ,Ve=qf(),）');
-  const cur = s.slice(a, b);
-  if (cur === NEW) return log.push('myth 特效: 已存在（三路兜底）');
-  s = s.slice(0, a) + NEW + s.slice(b);
-  return log.push('myth 特效: ' + (cur.includes(MARK) ? '已升级为三路兜底' : '已打（插件模式复用 myth 输入框样式）'));
+  if (s.includes(MARK)) return log.push('myth 特效: 已存在');
+  // 1.4.756 起变量名整体换了（753: Ae/Be/ye/J/Z → 756: _e/ye/Re/X/te），所以锚点用正则捕获，
+  // 再用同组件里的服务访问器与线程变量拼兜底。判定仍然是「chat 视图 && 非图片模式 && selected==="myth"」。
+  const reFx = /([A-Za-z_$][\w$]*)=x==="Chat"&&!([A-Za-z_$][\w$]*)&&([A-Za-z_$][\w$]*)\.selected==="myth"/;
+  const m = reFx.exec(s);
+  if (!m) return log.push('myth 特效: SKIP（该版本无 myth 输入框特效）');
+  const pre = s.slice(Math.max(0, m.index - 4000), m.index);
+  const reCfg = /([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\),[A-Za-z_$][\w$]*=\1\.get\("ICommandService"\)/g;
+  let mm, cfg = null;
+  while ((mm = reCfg.exec(pre))) cfg = mm[1];
+  const post = s.slice(m.index, m.index + 3000);
+  const reTh = /setThreadImageMode\(([A-Za-z_$][\w$]*)/.exec(post);
+  const th = reTh ? reTh[1] : null;
+  if (!cfg || !th) return log.push('myth 特效: MISS（cfg=' + cfg + ' thread=' + th + '）');
+  const rep = `${m[1]}=x==="Chat"&&!${m[2]}&&(${m[3]}.selected==="myth"||${MARK}` +
+    `(function(){try{var _m="";try{var _cm=${cfg}.get("IChatThreadService").composerModeOf(${th});_m=String(_cm&&_cm.pluginMode||"")}catch(_e1){}` +
+    `if(!/\\/bzl-myth$/.test(_m)){var _h=globalThis.BreezellOffline&&globalThis.BreezellOffline.__hm;_m=String(_h||"")}` +
+    `if(!/\\/bzl-myth$/.test(_m)){var _cs=${cfg}.get("IConfigurationService");_m=_cs?String(_cs.getValue("breezell.plugins.activeMode")||""):""}` +
+    `return/\\/bzl-myth$/.test(_m)}catch(_e){return!1}})())`;
+  s = s.slice(0, m.index) + rep + s.slice(m.index + m[0].length);
+  return log.push(`myth 特效: 已打 (cfg=${cfg}, thread=${th})`);
 })();
 
 if (s.length !== before) {

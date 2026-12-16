@@ -2,6 +2,16 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.12 — 2026-12-16
+
+**宿主 1.4.756 已适配：workbench 变量整体改名，`bzl-offline:myth-reuse` 落点改为正则捕获。**
+
+- 真因：1.4.756 的 `workbench.desktop.main.js`（29,848,755 字符）里，myth 输入框特效连同周边变量一起被压缩器重新命名 —— 1.4.753 是 `Be=ONt(),Ae=x==="Chat"&&!ye&&Be.selected==="myth",Ve=qf()` + `J=$i()` + `Z=dS()`；1.4.756 变成 `ye=azt(),_e=x==="Chat"&&!Re&&ye.selected==="myth",Be=Ig()` + `X=fi()` + `te=SS()`。原来写死 `Be/Ae/ye/J/Z` 的落点直接 SKIP，切到 BZL-Myth 时样式不再点亮。
+- 修法：`tools/repatch-wb.js` 第 5 落点改为正则捕获五个变量 —— 判定变量（`m[1]`）、图片模式变量（`m[2]`）、selected 变量（`m[3]`）、配置服务访问器（`cfg=get("ICommandService")` 的接收者）、线程变量（`setThreadImageMode(<var>`）。补丁体仍是三路兜底（`composerModeOf(thread).pluginMode` → `globalThis.BreezellOffline.__hm` → `IConfigurationService` 的 `breezell.plugins.activeMode` → `/\/bzl-myth$/`）。
+- `tools/patch-verify.js`：`hasMythFx` 判据从硬编码 `Be.selected==="myth"` 改为 `/\.selected==="myth"/` 或标记存在。
+- 结果：1.4.756 的 `wb myth 输入框特效兼容插件模式` 通过，`patch-verify` 全量 **68/72 ❌=0**（4 项 `➖` 是该宿主无此函数），`node --check` OK。
+- `breezell.supportedHost.tested` 加 `1.4.756`，`note` 更新。
+
 ## 3.3.11 — 2026-12-13
 
 **BZL-Myth 复用原生 myth 的独立输入框样式（宿主 1.4.753 新增能力）。**

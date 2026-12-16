@@ -38,7 +38,7 @@ for(const r of roots){
   add(r.name,'wb 审批: 计划切换自动接受', /approve-all\*\/[A-Za-z_$][\w$]*!=="never"\?/.test(wb));
   add(r.name,'wb 审批: 子代理模型自动', wb.includes('subagentModelAuto!==!1') ? /auto:\/\*bzl-offline:approve-all\*\/!0/.test(wb) : null, wb.includes('subagentModelAuto!==!1')?'':'该版本无此开关');
   add(r.name,'wb 审批: 计划卡片自动执行', /notifyPlanApproval:\/\*bzl-offline:approve-all\*\/!1/.test(wb));
-  const hasMythFx = wb.includes('Be.selected==="myth"') || wb.includes('/*bzl-offline:myth-reuse*/');
+  const hasMythFx = /\.selected==="myth"/.test(wb) || wb.includes('/*bzl-offline:myth-reuse*/');
   add(r.name,'wb myth 输入框特效兼容插件模式', hasMythFx ? wb.includes('/*bzl-offline:myth-reuse*/') : null, hasMythFx?'':'该版本无 myth 输入框特效');
   add(r.name,'wb 审批: 计划执行判定钉开', !wb.includes('autoExecutePlanCard===!0') && /=\/\*bzl-offline:approve-all\*\/!0/.test(wb));
   add(r.name,'wb 审批: agent_mode_switch 自动接收', /"agent_mode_switch"\),\/\*bzl-offline:approve-all\*\/setTimeout\(\(\)=>\{try\{this\.acceptAgentModeSwitch\(/.test(wb));
