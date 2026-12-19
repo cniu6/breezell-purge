@@ -282,7 +282,7 @@ node tools/pack.js          # 打包到 dist-vsix/，打印 size / entries / sha
 node tools/snapshot.js env.json   # 采集真实环境快照（宿主/运行时/插件/桥/自注入/校验和）
 ```
 
-最近一次成品：`breezell-purge-3.3.14.vsix` · 81,353 B · 19 entries · sha256 `8aed732fe8df06ad4a67e0d505df47ac6d21832601fef1cc62a1b41361227a36`。
+最近一次成品：`breezell-purge-3.3.14.vsix` · 81,340 B · 19 entries · sha256 `45f065fe40e6988d88abcf42acdc1e91b091927e9f970118d471d85f5c265750`。
 
 命令行验收（不打开界面也能看）：
 
