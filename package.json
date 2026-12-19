@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Fast / BZL-Ent / BZL-Myth 四模式把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.3.13",
+  "version": "3.3.14",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -50,9 +50,10 @@
         "1.4.752",
         "1.4.753",
         "1.4.756",
-        "1.4.757"
+        "1.4.757",
+        "1.4.763"
       ],
-      "note": "3.3.13：宿主 1.4.757 已适配（控制台唯一入口是 Box 空间 ui.spaces + frame 内嵌页；命令面板只做引导）。1.4.757 的 workbench 里 myth 判定与 1.4.756 同构（ye=azt(), _e=x===\"Chat\"&&!Re&&ye.selected===\"myth\", Be=Ig()），正则落点直接命中，bzl-offline:myth-reuse 照旧复用原生 myth 独立输入框样式；main.electron.js / exthost / worker 白名单与校验和同步，patch-verify 68/72 ❌=0。离线补丁 3.6.9 在此宿主停用（.breezell-offline-deactivated），插件自注入照常工作。"
+      "note": "3.3.14：宿主 1.4.763 已适配（控制台唯一入口是 Box 空间 ui.spaces + frame 内嵌页；命令面板只做引导）。1.4.763 的 workbench 把 myth 判定与审批结构再改名（Ce=nBt(), Oe=x===\"Chat\"&&!Pe&&(Ce.selected===\"myth\"||…)，批量 autoApprove 门改为单门），repatch-wb / patch-approve 的正则落点直接命中；没有 offline 桥（offline 3.6.10 未适配 763）时 hm-gate 等补丁会安全回退，插件自注入照常工作。patch-verify 63/72 ❌=0。"
     }
   },
   "contributes": {

@@ -2,6 +2,19 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.14 — 2026-12-19
+
+**宿主 1.4.763 已适配：审批结构与 myth 判定再次改名，现有正则落点仍能命中；没有 offline 桥时补丁安全回退。**
+
+- 真因：`current.json` 切到 1.4.763（`hot-runtime\1.4.763-0472444da2ee`，sha256 `0472444da2eee9b9909edf829bbdfe4637fcc1e26799ea553725258150fa178f`）。未打补丁时 `patch-verify` 51/72 ❌=12（wb 白名单/hm-live/命令桥/审批门/myth 特效 + exhost/worker）。
+- 形态变化：
+  - myth 判定变成 `Pe=x==="Chat"&&he,ye=x==="Chat"&&Re,Ce=nBt(),Oe=x==="Chat"&&!Pe&&(Ce.selected==="myth"||…)`，判定变量由 `ye=_e` 改为 `Ce`，服务访问器 `i`，线程变量 `X`；`repatch-wb.js` 的通用正则仍命中，无需改脚本。
+  - 批量 `autoApprove` 门在此版本移除（verify 记 `➖ 该版本无批量门（改为单门）`）。
+  - `BreezellOffline` 桥未注入：offline 3.6.10 的 `BREEZELL_SUPPORTED_LIST` 只到 1.4.757，在 763 上自停用（`.breezell-offline-deactivated`、日志「补丁仍在磁盘上，未自动还原」），763 wb 里 `pSys:function` 与 `/*bzl-offline:caps*/` 都是 0。`hm-gate` 因此跳过（`hmGate=0`），对应 verify 的 4 项 `➖`；补丁本身会对 `globalThis.BreezellOffline` 做存在判断，无桥时回退原值，不影响插件自注入。
+- 跟打：`node tools/patch-all.js` 给 763 打 `F30 白名单 @2796292`、`hm-live (形C, 解析函数=blt, 状态=H)`、命令桥 (形C, 回调=oe, 访问器=i)、审批全放行、`myth 特效`，`node --check OK`、校验和同步；`node tools/patch-base-white.js --all` 给 763 打 `main.electron @1739892`（`aIiEl5/H+9OR1G`）、`exhost @1281300`（`NZtzxVXMeN+/Cx`）、`worker @1158190`（`1tfQlsvuEQZov/`），同步 `product.json` 1 键，三份 `node --check OK`。
+- 结果：`patch-verify` 全量 **63/72 ❌=0**（9 项 `➖`：4 项 offline 桥缺失、批量门、敏感路径地板、以及各宿主无此函数）；`marks` 763 为 `whitelist 60 / hmLive 1 / hmGate 0 / cmdBridge 1 / approveAll 7`（hmGate 0 与 offline 桥缺失相符）。
+- `breezell.supportedHost.tested` 加 `1.4.763`，`note` 更新。
+
 ## 3.3.13 — 2026-12-17
 
 **宿主 1.4.757 已适配：workbench 落点与 1.4.756 同构，重跑补丁即命中；离线补丁 3.6.9 在此宿主停用，插件自注入照常工作。**
@@ -406,3 +419,4 @@
 ## 2.0.3
 
 - 首个可用版本：Box 内控制台、面板按钮、设置卡、`chat.registerSendHandler` 消息前缀注入、`tools.registerCallHandler` 全放行、`autoApprove`。
+
