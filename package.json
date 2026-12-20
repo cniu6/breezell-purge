@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Fast / BZL-Ent / BZL-Myth 四模式把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.3.14",
+  "version": "3.3.15",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -51,9 +51,10 @@
         "1.4.753",
         "1.4.756",
         "1.4.757",
-        "1.4.763"
+        "1.4.763",
+        "1.4.765"
       ],
-      "note": "3.3.14：宿主 1.4.763 已适配（控制台唯一入口是 Box 空间 ui.spaces + frame 内嵌页；命令面板只做引导）。1.4.763 的 workbench 把 myth 判定与审批结构再改名（Ce=nBt(), Oe=x===\"Chat\"&&!Pe&&(Ce.selected===\"myth\"||…)，批量 autoApprove 门改为单门），repatch-wb / patch-approve 的正则落点直接命中；没有 offline 桥（offline 3.6.10 未适配 763）时 hm-gate 等补丁会安全回退，插件自注入照常工作。patch-verify 63/72 ❌=0。"
+      "note": "3.3.15：新增云端版本检测（打开 Box 空间/控制台异步触发，30 分钟缓存，失败静默）；宿主 1.4.765 已适配（命令桥形态 D：pickPluginMode + this._commandService），patch-verify 62/72 ❌=0。控制台唯一入口仍是 Box 空间 ui.spaces + frame 内嵌页。"
     }
   },
   "contributes": {
@@ -106,6 +107,11 @@
       {
         "command": "bzlPurge.hostmode",
         "title": "BZL: 同步宿主模式（内部）"
+      },
+      {
+        "command": "bzlPurge.checkUpdate",
+        "title": "破甲：检测云端更新",
+        "category": "BZL 破甲"
       }
     ],
     "breezell": {
@@ -383,6 +389,11 @@
           "type": "boolean",
           "default": true,
           "description": "自注入：用 chat.intercept 的 context 通道直接注入（不依赖 breezell-offline 桥）"
+        },
+        "bzlPurge.updateCheck": {
+          "type": "boolean",
+          "default": true,
+          "description": "打开控制台/Box 空间时异步检测云端是否有新版本（失败静默，30 分钟缓存）"
         },
         "bzlPurge.ctxBudget": {
           "type": "number",

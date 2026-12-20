@@ -15,10 +15,13 @@ const PERM_DESC = {
 
 const PR = require('./presets');
 const CTX = require('./ctx');
+const UPDATE = require('./update');
 const NL2 = String.fromCharCode(10);
 
 let panel = null;
 let lastBench = null;
+let lastUpdate = null;
+let checkingUpdate = false;
 
 // 模式 → 模型来源绑定（bzlPurge.modeSource: {modeId: 'endpoint'|'provider'|'none'}）
 const SOURCE_KINDS = ['endpoint', 'provider', 'none'];
@@ -94,6 +97,8 @@ function make(h) {
     return {
       version: h.version || '',
       host: HF('hostCompat', null),
+      update: lastUpdate || UPDATE.cached(h.appDataDir ? h.appDataDir() : path.join(process.env.APPDATA || '', 'Breezell'), h.version),
+      checkingUpdate: !!checkingUpdate,
       enabled: !!c.get('enabled', true),
       armed: !!h.isArmed(),
       armWhy: h.armWhy(),
@@ -176,10 +181,31 @@ function make(h) {
   const sinks = new Set();
   const post = (o) => { for (const f of sinks) { try { f(o); } catch (e) { } } };
 
+  function checkUpdate(force) {
+    if (checkingUpdate && !force) return Promise.resolve(lastUpdate);
+    if (h.cfg && h.cfg().get && h.cfg().get('updateCheck', true) === false) return Promise.resolve(lastUpdate || UPDATE.cached(path.join(process.env.APPDATA || '', 'Breezell'), h.version));
+    const appDir = (h.appDataDir ? h.appDataDir() : path.join(process.env.APPDATA || '', 'Breezell'));
+    checkingUpdate = true;
+    lastUpdate = UPDATE.cached(appDir, h.version);
+    try { push(); } catch (e) {}
+    return UPDATE.check(appDir, h.version, { force: !!force }).then(r => {
+      lastUpdate = r; checkingUpdate = false;
+      try { push(); } catch (e) {}
+      try { h.writeSelftest({ event: 'update-check', status: r.status, latest: r.latest || null, source: r.source || null, error: r.error || null }); } catch (e) {}
+      return r;
+    }).catch(e => {
+      lastUpdate = { status: 'error', error: String(e && e.message || e), current: h.version };
+      checkingUpdate = false;
+      try { push(); } catch (e2) {}
+      return lastUpdate;
+    });
+  }
+
   async function handle(m) {
       if (!m || !m.type) return;
       const c = h.cfg();
       if (m.type === 'ready' || m.type === 'refresh') { await push(); return; }
+      if (m.type === 'checkUpdate') { await checkUpdate(!!m.force); return; }
 
       if (m.type === 'openPanel') { open(); await push(); return; }
 
@@ -539,11 +565,12 @@ function make(h) {
       }, 1500);
     }
     h.writeSelftest({ event: 'console-open' });
+    try { checkUpdate(false); } catch (e) {}
     push();
     return panel;
   }
 
-  return { open, push, state, permMap, attach };
+  return { open, push, state, permMap, attach, checkUpdate };
 }
 
 module.exports = { make, PERM_DESC, isOpen: () => !!panel };

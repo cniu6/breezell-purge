@@ -658,12 +658,15 @@ function activate(ctx) {
         try { __host && __host.attach && __host.attach(ev); } catch (e) { log('attach ' + e); }
         try { if (__host && __host.push) __host.push(); } catch (e3) { }
         try { spaceState(); } catch (e) { }
+        // 打开 Box 空间页面 → 异步检测云端版本（非阻塞，失败静默）
+        try { if (__host && __host.checkUpdate && cfg().get('updateCheck', true) !== false) __host.checkUpdate(false); } catch (e4) { log('updateCheck ' + e4); }
         return;
       }
       try { ensureHost(); } catch (e0) { log('ensureHost ' + e0); }
       surface = ev;
       try { __host && __host.attach && __host.attach(ev); } catch (e1) { log('attach ' + e1); }
       try { if (__host && __host.push) __host.push(); } catch (e2) { }  // 内嵌面板用完整 state（含 modes/presets/states）
+      try { if (__host && __host.checkUpdate && cfg().get('updateCheck', true) !== false) __host.checkUpdate(false); } catch (e2u) { log('updateCheck ' + e2u); }
       ev.onDidReceiveMessage(async msg => {
         if (!msg) return;
         if (msg.type === 'save' && msg.state) await saveState(msg.state);
@@ -708,6 +711,15 @@ function activate(ctx) {
   ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.sync', async () => {
     const r = syncSystem();
     vscode.window.showInformationMessage('BZL 破甲 · system 块：' + JSON.stringify(r));
+  }));
+
+  ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.checkUpdate', async () => {
+    const h = ensureHost();
+    const r = await h.checkUpdate(true);
+    const status = (r && r.status) || 'unknown';
+    const latest = (r && r.latest) || '?';
+    vscode.window.showInformationMessage('BZL 破甲 · 云端检测：' + (status === 'update' ? ('发现新版 v' + latest) : status === 'current' ? ('已是最新 v' + latest) : ('检测状态 ' + status + (r && r.error ? ' · ' + r.error : ''))));
+    return r;
   }));
 
   ctx.subscriptions.push(vscode.commands.registerCommand('bzlPurge.test', async () => {

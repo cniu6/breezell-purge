@@ -105,7 +105,22 @@ const log = [];
       // 形态 C（1.4.6991+）：Y=X=>{if(u.locked){…}let ue=A(X);G(ue?ue.base:X),ue&&t.pickPluginMode({…})}
       const reC = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)=>\{if\(([A-Za-z_$][\w$]*)\.locked\)\{/;
       const m2 = reC.exec(s);
-      if (!m2) return log.push('命令桥: MISS（形态 A/B/C 都不匹配）');
+      if (!m2) {
+        // 形态 D（1.4.765+）：宿主重构掉 setActiveMode，模式通知直接落在类方法
+        //   pickPluginMode(e){let t=this._pickedPluginMode;t?.key===e?.key&&t?.base===e?.base||(…)}
+        // 这里 this._commandService / this._settingsService 未必存在，改用近期组件里的
+        // 全局服务访问器（形如 gi()）：从方法前 12000 字符里找最后一个 <acc>.get("ICommandService")。
+        const reD = /pickPluginMode\(([A-Za-z_$][\w$]*)\)\{let ([A-Za-z_$][\w$]*)=this\._pickedPluginMode;/;
+        const md = reD.exec(s);
+        if (!md) return log.push('命令桥: MISS（形态 A/B/C/D 都不匹配）');
+        const argD = md[1];
+        // 1.4.765 的 pickPluginMode 落在一个巨大的 Chat 服务类方法里，类内直接持有
+        // this._commandService（constructor 里 this._commandService=L），不再需要外部访问器。
+        const injectD = `/*bzl-offline:cmd*/try{var _bd=${argD},_bdv=_bd?(_bd.key?(_bd.key.indexOf("plugin:")===0?_bd.key:("plugin:"+_bd.key)):("native:"+_bd.base)):null;_bdv&&this._commandService.executeCommand("bzlPurge.hostmode",_bdv)}catch(_be){}`;
+        const atD = md.index + md[0].length;
+        s = s.slice(0, atD) + injectD + s.slice(atD);
+        return log.push(`命令桥: 已打 (形D, 参数=${argD}, 服务=this._commandService)`);
+      }
       const name = m2[1], argV = m2[2];
       // 服务访问器：锚点前 9000 字符内最后一个「let <acc>=<hook>()」，以 <acc>.get("IBreezellSettingsService") 反查
       // （访问器可能改名：Wo → Yo …；hook 只能在渲染期调用，事件回调里现调会抛错）

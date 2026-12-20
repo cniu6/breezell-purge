@@ -2,6 +2,15 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.15 — 2026-12-20
+
+**宿主 1.4.765 已适配：命令桥改用形态 D；新增异步云端版本检测。**
+
+- 云端版本检测：`dist/update.js` 异步请求 GitHub Releases（多源兜底 + 30 分钟缓存 + 失败静默），打开 Box 空间帧页 / 编辑器兜底面板时 fire-and-forget 触发，结果写 `%APPDATA%\Breezell\bzl-purge-update.json` 并推到控制台顶栏 `pUpdate` 徽标（已是最新 / 发现新版 / 检测失败，单击打开 Release，双击强制重测）；命令面板「破甲：检测云端更新」手动强制检测；配置 `bzlPurge.updateCheck` 可关。
+- 真因：1.4.765 workbench 删除 `setActiveMode`，旧命令桥 A/B/C 全部落空；`pickPluginMode(e)` 仍在（定义 @12726212），其所在类构造函数直接注入 `this._commandService`（@12013606）。
+- 修法：`tools/repatch-wb.js` 第 4 段加形态 D —— 在 `pickPluginMode(<arg>){let <state>=this._pickedPluginMode;` 方法体开头注入 `bzlPurge.hostmode` 调用；跟打 `patch-all.js` / `patch-base-white.js --all` 后 `patch-verify` 全量 **62/72 ❌=0**（9 项 `➖` 含 offline 桥缺失、批量门、敏感路径地板等安全回退）。
+- 自检：`_v330_test.js` 43/43 PASS（新增更新检测命令、updateCheck 配置、state.update 字段三条断言）；`breezell.supportedHost.tested` 加 `1.4.765`，`note` 更新。
+
 ## 3.3.14 — 2026-12-19
 
 **宿主 1.4.763 已适配：审批结构与 myth 判定再次改名，现有正则落点仍能命中；没有 offline 桥时补丁安全回退。**

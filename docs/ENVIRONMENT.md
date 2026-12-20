@@ -23,9 +23,9 @@
 | 项 | 实际值 |
 |---|---|
 | 插件 id | `cniu6.breezell-purge` |
-| 版本 | `3.3.14`（2026-12-19） |
-| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.14` |
-| 同机另一扩展 | `local.breezell-offline-3.6.10`（`BREEZELL_SUPPORTED_LIST` 到 1.4.757，1.4.763 上自停用：`.breezell-offline-deactivated`，补丁仍在磁盘；本插件自注入不依赖它） |
+| 版本 | `3.3.15`（2026-12-20） |
+| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.15` |
+| 同机另一扩展 | `local.breezell-offline-3.6.10`（`BREEZELL_SUPPORTED_LIST` 到 1.4.757，1.4.765 上同样自停用：`.breezell-offline-deactivated`，补丁仍在磁盘；本插件自注入不依赖它） |
 | 声明权限（8 项） | `chat.intercept` `chat.read` `chat.events` `chat.approve` `chat.send` `models.request` `agent.hooks` `ui.contribute` |
 | 四模式 | `bzl-ctf@agent` `bzl-fast@agent` `bzl-ent@entanglement` `bzl-myth@myth`（3.3.0 起 BZL-Run → BZL-Fast） |
 | 贡献点（3.3.9） | `breezell.rules`1 / `breezell.buttons`1（`chat.input.toolbar`）/ `breezell.options`1 卡 13 项 / `breezell.ui.modes`4 / `breezell.ui.spaces`1 空间 1 帧页。**已删** `breezell.pages`（聊天框上方面板）与 `breezell.launcher`（侧栏启动器） |
@@ -684,3 +684,9 @@ node --check      三根全 OK
 - 没有 offline 桥：763 wb 里 `pSys:function` 与 `/*bzl-offline:caps*/` 都是 0，`pSys?` 调用点仍在 @3963682（`Vt.push(globalThis.BreezellOffline&&globalThis.BreezellOffline.pSys?globalThis.BreezellOffline.pSys(U):U)`），`hm-gate` 跳过（marks `hmGate=0`），对应 verify 4 项 `➖`；补丁对 `globalThis.BreezellOffline` 有存在判断，无桥时回退原值，插件自注入照常（selftest ok 11/11）。
 - base 白名单：`main.electron @1739892`（`aIiEl5/H+9OR1G`）、`exhost @1281300`（`NZtzxVXMeN+/Cx`）、`worker @1158190`（`1tfQlsvuEQZov/`），同步 `product.json` 1 键，三份 `node --check OK`；`main.app(壳)` 763/757/753 均 MISS 跳过。
 - 结果：`marks` 763 `whitelist 60 / hmLive 1 / hmGate 0 / cmdBridge 1 / approveAll 7`（hmGate 0 与 offline 桥缺失相符）；自检 `40/40 PASS`；成品 `breezell-purge-3.3.14.vsix` · 81,340 B · 19 entries · sha256 `45f065fe40e6988d88abcf42acdc1e91b091927e9f970118d471d85f5c265750`；装机 `cniu6.breezell-purge-3.3.14` · 17 文件 · 210,659 B · extensions.json 21 条。
+## 30. 1.4.765 适配 + 云端版本检测（2026-12-20）
+
+- 宿主 `1.4.765`（`hot-runtime\1.4.765-13fad901fd1b`，sha256 `13fad901fd1ba9a4650abc5df32a5c0e2d558f3c8b78a01a6f5a6ba44609e6f2`），previousVersion 1.4.763；插件 3.3.15，同机 `local.breezell-offline-3.6.11` 支持列表只到 1.4.763 ⇒ 765 上自停用、wb 无 `pSys:function`、hm-gate 跳过（verify 中 `➖` 为安全回退）。
+- 命令桥形态 D：workbench 删除 `setActiveMode`，`pickPluginMode(e){let t=this._pickedPluginMode;…}` 是唯一入口；该方法所在类 constructor 直接注入 `this._commandService`。`tools/repatch-wb.js` 在方法体开头注入 `bzlPurge.hostmode` 调用；跟打 base-white（main.electron @1765241、exhost @1281300、worker @1158190）。`patch-verify` 全量 62/72 ❌=0。
+- 云端检测 `dist/update.js`：多源（gh-proxy / GitHub API / gh-proxy2）逐个试、单个 4s 超时；结果缓存 `%APPDATA%\Breezell\bzl-purge-update.json`，TTL 30 分钟；status = update/current/error/unknown；打开 Box 空间帧页（`space:bzl/` 的 `onDidOpenSurface`）或编辑器兜底面板时触发 `checkUpdate(false)`，失败静默；命令 `bzlPurge.checkUpdate` 强制 `force:true`；配置 `bzlPurge.updateCheck=false` 关闭自动检测。面板顶栏 `pUpdate` 徽标：单击打开 Release，双击强制重测。
+- 自检 43/43 PASS；成品 `breezell-purge-3.3.15.vsix` · 84,385 B · 20 entries · sha256 `e4708c28295cca324efc46d3259a3ac1935319dbac8fadb315cdf05ad395fa9c`。

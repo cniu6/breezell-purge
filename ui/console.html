@@ -60,6 +60,7 @@
   <span id="pArm" class="pill off">未挂载</span>
   <span id="pVer" class="pill">v-</span>
   <span id="pHost" class="pill" title="宿主运行时版本">宿主 -</span>
+  <span id="pUpdate" class="pill off" title="点击重新检测云端版本" role="button" style="cursor:pointer">更新检测中…</span>
   <span class="grow"></span>
   <span id="pHead" class="mut">规则 -</span>
   <span id="pConv" class="mut">会话 -</span>
@@ -313,6 +314,7 @@ function render(st) {
       var it=map[lv]||map.unknown;el.textContent=it[0];el.className='pill '+it[1];
       el.title='声明支持: >='+(hh.min||'?')+' · 已测: '+((hh.tested||[]).join(', ')||'-')+' · 当前: '+(hh.version||'未知')+(hh.dir?(' ('+hh.dir+')'):'');
     })();
+  (function(){var el=$('pUpdate');if(!el)return;var u=st.update||{};var busy=!!st.checkingUpdate;var cls='pill ',txt='更新 ?';var link=u.url||'https://github.com/cniu6/breezell-purge/releases';if(busy){cls+='mut';txt='更新检测中…';}else if(u.status==='update'){cls+='warn';txt='发现新版 v'+(u.latest||'?')+' ↗';}else if(u.status==='current'){cls+='on';txt='已是最新';}else if(u.status==='error'){cls+='bad';txt='更新检测失败(双击重试)';}else{cls+='mut';txt='更新未知(双击检测)';}el.className=cls;el.textContent=txt;el.title='云端: '+(u.latest||'?')+' · 本地: v'+(st.version||'?')+(u.checkedAt?(' · 检测于 '+u.checkedAt):'')+(u.source?(' · 源 '+u.source):'')+(u.error?(' · '+u.error):'');el.onclick=function(){window.open(link,'_blank','noopener');};el.ondblclick=function(){post({type:'checkUpdate',force:true});};})();
   $('pHead').textContent = '规则 ' + headLen + ' / ' + p.limits.rules + ' 字';
   $('pConv').textContent = '会话 ' + (st.conversations == null ? '-' : st.conversations);
 
