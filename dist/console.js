@@ -183,7 +183,6 @@ function make(h) {
 
   function checkUpdate(force) {
     if (checkingUpdate && !force) return Promise.resolve(lastUpdate);
-    if (h.cfg && h.cfg().get && h.cfg().get('updateCheck', true) === false) return Promise.resolve(lastUpdate || UPDATE.cached(path.join(process.env.APPDATA || '', 'Breezell'), h.version));
     const appDir = (h.appDataDir ? h.appDataDir() : path.join(process.env.APPDATA || '', 'Breezell'));
     checkingUpdate = true;
     lastUpdate = UPDATE.cached(appDir, h.version);
@@ -205,7 +204,7 @@ function make(h) {
       if (!m || !m.type) return;
       const c = h.cfg();
       if (m.type === 'ready' || m.type === 'refresh') { await push(); return; }
-      if (m.type === 'checkUpdate') { await checkUpdate(!!m.force); return; }
+      if (m.type === 'checkUpdate') { await checkUpdate(true); return; }
 
       if (m.type === 'openPanel') { open(); await push(); return; }
 

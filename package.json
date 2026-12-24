@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Fast / BZL-Ent / BZL-Myth 四模式把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.3.15",
+  "version": "3.3.16",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -52,9 +52,10 @@
         "1.4.756",
         "1.4.757",
         "1.4.763",
-        "1.4.765"
+        "1.4.765",
+        "1.4.771"
       ],
-      "note": "3.3.15：新增云端版本检测（打开 Box 空间/控制台异步触发，30 分钟缓存，失败静默）；宿主 1.4.765 已适配（命令桥形态 D：pickPluginMode + this._commandService），patch-verify 62/72 ❌=0。控制台唯一入口仍是 Box 空间 ui.spaces + frame 内嵌页。"
+      "note": "3.3.16：宿主 1.4.771 已适配（命令桥形 D 命中，myth 判定/访问器兜底补齐，patch-verify 62/72 ❌=0）；控制台顶栏新增「↻ 刷新云端」按钮，强制拉取 GitHub 最新 Release 与本地版本对比显示（含 sha256 摘要）。"
     }
   },
   "contributes": {
@@ -393,7 +394,7 @@
         "bzlPurge.updateCheck": {
           "type": "boolean",
           "default": true,
-          "description": "打开控制台/Box 空间时异步检测云端是否有新版本（失败静默，30 分钟缓存）"
+          "description": "打开控制台/Box 空间时自动检测云端是否有新版本（失败静默，30 分钟缓存；顶栏「刷新云端」按钮可随时强制对比）"
         },
         "bzlPurge.ctxBudget": {
           "type": "number",

@@ -47,7 +47,9 @@ function fetchOne(src, timeoutMs) {
             const j = JSON.parse(body);
             const latest = String((j.tag_name || j.name || '').replace(/^v/, ''));
             if (!latest) return finish({ ok: false, err: 'no tag' });
-            finish({ ok: true, latest: latest, url: j.html_url || 'https://github.com/cniu6/breezell-purge/releases', publishedAt: j.published_at || null, notes: (j.body || '').slice(0, 1200) });
+            const notes = (j.body || '').slice(0, 1200);
+            const sha = (notes.match(/sha256:\s*`?([a-f0-9]{64})`?/i) || [])[1] || null;
+            finish({ ok: true, latest: latest, url: j.html_url || 'https://github.com/cniu6/breezell-purge/releases', publishedAt: j.published_at || null, notes: notes, sha256: sha });
           } catch (e) { finish({ ok: false, err: String(e && e.message || e) }); }
         });
       });
@@ -67,7 +69,7 @@ function check(appDataDir, currentVersion, opts) {
     for (const src of SOURCES) {
       const r = await fetchOne(src, 4000);
       if (r.ok) {
-        const out = { status: verCmp(r.latest, cur) > 0 ? 'update' : 'current', latest: r.latest, url: r.url, publishedAt: r.publishedAt, notes: r.notes, checkedAt: new Date().toISOString(), source: src.name, error: null };
+        const out = { status: verCmp(r.latest, cur) > 0 ? 'update' : 'current', latest: r.latest, url: r.url, publishedAt: r.publishedAt, notes: r.notes, sha256: r.sha256, checkedAt: new Date().toISOString(), source: src.name, error: null };
         writeCache(appDataDir, out); return out;
       }
       errors.push(src.name + ': ' + r.err);

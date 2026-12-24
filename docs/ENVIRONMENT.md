@@ -23,8 +23,8 @@
 | 项 | 实际值 |
 |---|---|
 | 插件 id | `cniu6.breezell-purge` |
-| 版本 | `3.3.15`（2026-12-20） |
-| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.15` |
+| 版本 | `3.3.16`（2026-12-24） |
+| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.16` |
 | 同机另一扩展 | `local.breezell-offline-3.6.10`（`BREEZELL_SUPPORTED_LIST` 到 1.4.757，1.4.765 上同样自停用：`.breezell-offline-deactivated`，补丁仍在磁盘；本插件自注入不依赖它） |
 | 声明权限（8 项） | `chat.intercept` `chat.read` `chat.events` `chat.approve` `chat.send` `models.request` `agent.hooks` `ui.contribute` |
 | 四模式 | `bzl-ctf@agent` `bzl-fast@agent` `bzl-ent@entanglement` `bzl-myth@myth`（3.3.0 起 BZL-Run → BZL-Fast） |
@@ -690,3 +690,10 @@ node --check      三根全 OK
 - 命令桥形态 D：workbench 删除 `setActiveMode`，`pickPluginMode(e){let t=this._pickedPluginMode;…}` 是唯一入口；该方法所在类 constructor 直接注入 `this._commandService`。`tools/repatch-wb.js` 在方法体开头注入 `bzlPurge.hostmode` 调用；跟打 base-white（main.electron @1765241、exhost @1281300、worker @1158190）。`patch-verify` 全量 62/72 ❌=0。
 - 云端检测 `dist/update.js`：多源（gh-proxy / GitHub API / gh-proxy2）逐个试、单个 4s 超时；结果缓存 `%APPDATA%\Breezell\bzl-purge-update.json`，TTL 30 分钟；status = update/current/error/unknown；打开 Box 空间帧页（`space:bzl/` 的 `onDidOpenSurface`）或编辑器兜底面板时触发 `checkUpdate(false)`，失败静默；命令 `bzlPurge.checkUpdate` 强制 `force:true`；配置 `bzlPurge.updateCheck=false` 关闭自动检测。面板顶栏 `pUpdate` 徽标：单击打开 Release，双击强制重测。
 - 自检 43/43 PASS；成品 `breezell-purge-3.3.15.vsix` · 84,385 B · 20 entries · sha256 `e4708c28295cca324efc46d3259a3ac1935319dbac8fadb315cdf05ad395fa9c`。
+
+## 31. 1.4.771 适配 + 顶栏「刷新云端」按钮（2026-12-24）
+
+- 宿主 `1.4.771`（`hot-runtime\1.4.771-a1c450871df6`，zip sha256 `a1c450871df6cbf07c904d388691dc6ac78a6297935a1e52c7417ac5214a8c91`，70,042,734 B / 7382 entries；热更新自动下载卡住，手动下载解压到 hot-runtime 后切 `current.json`）。`package.json` 内 version 仍写 `1.150.0`，current.json 记 `1.4.771`。
+- 命令桥形 D 直接命中（`pickPluginMode(e){let t=this._pickedPluginMode;` @13235157，constructor `this._commandService=L` @12495761）；myth 判定 @9628430 `mt=x==="Chat"&&!rt&&et.selected==="myth"`，`repatch-wb.js` 第 5 段补 `reCfg2`（IChatThreadService）与 `reTh2`（`=ZRi()`）兜底命中（cfg=ne, thread=pe）；base-white 三份 main.electron @1999931 / exhost @1281300 / worker @1158190；`patch-verify` 62/72 ❌=0。
+- 顶栏刷新按钮：`btnSyncUpdate` → `{type:'checkUpdate',force:true}`，绕过缓存与 `updateCheck` 开关；`pUpdate` 徽标显「本地 vX → 云端 vY ↗ / 本地=云端 vX / 云端拉取失败」，`title` 带 sha256、发布时间、检测时间、来源；结果写 `%APPDATA%\Breezell\bzl-purge-update.json`。
+- 自检 46/46 PASS；成品 `breezell-purge-3.3.16.vsix` · 84,633 B · 20 entries · sha256 `e7f5c6bc7d4aecd135b7e1529be0982e23c867db24b87f5bd522781376b511d1`。

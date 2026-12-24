@@ -160,7 +160,15 @@ const log = [];
   // 1.4.756 起变量名整体换了（753: Ae/Be/ye/J/Z → 756: _e/ye/Re/X/te），所以锚点用正则捕获，
   // 再用同组件里的服务访问器与线程变量拼兜底。判定仍然是「chat 视图 && 非图片模式 && selected==="myth"」。
   const reFx = /([A-Za-z_$][\w$]*)=x==="Chat"&&!([A-Za-z_$][\w$]*)&&([A-Za-z_$][\w$]*)\.selected==="myth"/;
-  const m = reFx.exec(s);
+  let m = reFx.exec(s);
+  // 1.4.771/1.150.0 起前面多了可用服务访问器与线程变量，判定改为
+  //   mt=x==="Chat"&&!rt&&et.selected==="myth"，其中 et=ZRi() 而非 onDidChangeState 回调。
+  // 若安置信访问器，退而匹配任意 <acc>=<fn>() 后紧跟的 Chat 渲染期容器里的 myth 判定。
+  if (!m) {
+    const reFx2 = /([A-Za-z_$][\w$]*)=x==="Chat"&&!([A-Za-z_$][\w$]*)&&([A-Za-z_$][\w$]*)\.selected==="myth"/g;
+    const all = [...s.matchAll(reFx2)];
+    if (all.length) m = all[all.length - 1];
+  }
   if (!m) return log.push('myth 特效: SKIP（该版本无 myth 输入框特效）');
   const pre = s.slice(Math.max(0, m.index - 4000), m.index);
   const reCfg = /([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\),[A-Za-z_$][\w$]*=\1\.get\("ICommandService"\)/g;
@@ -168,7 +176,17 @@ const log = [];
   while ((mm = reCfg.exec(pre))) cfg = mm[1];
   const post = s.slice(m.index, m.index + 3000);
   const reTh = /setThreadImageMode\(([A-Za-z_$][\w$]*)/.exec(post);
-  const th = reTh ? reTh[1] : null;
+  let th = reTh ? reTh[1] : null;
+  if (!cfg) {
+    // 1.4.771 形态：pre 里有 <acc>=<fn>(),<acc2>=<acc>.get("IChatThreadService")
+    const reCfg2 = /([A-Za-z_$][\w$]*)=[A-Za-z_$][\w$]*\(\),[A-Za-z_$][\w$]*=\1\.get\("IChatThreadService"\)/g;
+    while ((mm = reCfg2.exec(pre))) cfg = mm[1];
+  }
+  if (!th) {
+    // 从 ZRi 风格的 thread 变量：et=ZRi() / mt=... 前面最近的 <name>=<fn>() 用作 composerModeOf 参数
+    const reTh2 = /([A-Za-z_$][\w$]*)=ZRi\(\)/.exec(pre);
+    th = reTh2 ? reTh2[1] : null;
+  }
   if (!cfg || !th) return log.push('myth 特效: MISS（cfg=' + cfg + ' thread=' + th + '）');
   const rep = `${m[1]}=x==="Chat"&&!${m[2]}&&(${m[3]}.selected==="myth"||${MARK}` +
     `(function(){try{var _m="";try{var _cm=${cfg}.get("IChatThreadService").composerModeOf(${th});_m=String(_cm&&_cm.pluginMode||"")}catch(_e1){}` +

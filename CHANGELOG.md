@@ -2,6 +2,15 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.16 — 2026-12-24
+
+**宿主 1.4.771 已适配；控制台顶栏新增「↻ 刷新云端」按钮，强制向 GitHub 拉最新并与本地版本对比。**
+
+- 刷新按钮：`ui/console.html` 顶栏 `pUpdate` 徽标改为「本地 vX → 云端 vY ↗ / 本地=云端 vX / 云端拉取失败」并排展示，`title` 带云端 sha256 与检测时间、源；旁边独立按钮 `btnSyncUpdate` 发 `{type:'checkUpdate',force:true}` 绕过 30 分钟缓存直接拉 GitHub Releases；`dist/console.js` 让 `checkUpdate(true)` 不受 `updateCheck` 开关限制（仅自动检测受控），`dist/update.js` 从 release notes 提取 `sha256`。
+- 真因：1.4.771 与 765 的命令桥形 D 同构（`pickPluginMode(e)` @13235157，所属类 constructor `this._commandService=L` @12495761），直接命中；myth 判定 @9628430 改为 `mt=x==="Chat"&&!rt&&et.selected==="myth"`，`setThreadImageMode` 离开原 3000 字符窗口，`repatch-wb.js` 第 5 段补 `reCfg2`（IChatThreadService 访问器）与 `reTh2`（`=ZRi()` 线程变量）兜底后命中（cfg=ne, thread=pe）。
+- 跟打：`repatch-wb.js` + `patch-approve.js` + `patch-base-white.js --all`（main.electron @1999931、exhost @1281300、worker @1158190）；`patch-all.js` 全量复查 **62/72 ❌=0**（offline 桥未注入相关 4 项 `➖` 安全回退）。
+- 自检：`_v330_test.js` 46/46 PASS；`breezell.supportedHost.tested` 加 `1.4.771`，`note` 更新。
+
 ## 3.3.15 — 2026-12-20
 
 **宿主 1.4.765 已适配：命令桥改用形态 D；新增异步云端版本检测。**
