@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Fast / BZL-Ent / BZL-Myth 四模式把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.3.16",
+  "version": "3.3.17",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -53,9 +53,10 @@
         "1.4.757",
         "1.4.763",
         "1.4.765",
-        "1.4.771"
+        "1.4.771",
+        "1.4.773"
       ],
-      "note": "3.3.16：宿主 1.4.771 已适配（命令桥形 D 命中，myth 判定/访问器兜底补齐，patch-verify 62/72 ❌=0）；控制台顶栏新增「↻ 刷新云端」按钮，强制拉取 GitHub 最新 Release 与本地版本对比显示（含 sha256 摘要）。"
+      "note": "3.3.17：宿主 1.4.773 已适配（命令桥形 D / hm-live 形 C / hm-gate 形 A / myth 正则兜底全部命中，patch-verify 66/72 ❌=0）；离线插件 3.6.14 同步注入 pSys 桥后 hm-gate 落点已补齐。"
     }
   },
   "contributes": {

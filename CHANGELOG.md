@@ -2,6 +2,20 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.17 — 2026-12-26
+
+**宿主 1.4.773 已适配：与 1.4.771 同构，现有补丁脚本全部命中；离线 3.6.14 注入 pSys 桥后补齐 hm-gate。**
+
+- 宿主 `1.4.773`（`hot-runtime\1.4.773-afef150fbb4f`，zip sha256 `afef150fbb4f3846596046f767a2d7ea2dc7ae5082644275b3fa1ba29c0992ab`），热更新自动下载安装，`current.json` 切至 1.4.773（previousVersion 1.4.771）。
+- 真因与落点：
+  - 白名单：`repatch-wb.js` 打 wb `@2797863`；`patch-base-white.js --all` 打 `main.electron`、`exhost @1283037`、`worker @1158268`（`main.app(壳)` 为 102KB 引导壳，MISS 跳过属正常），`product.json` 校验和同步。
+  - hm-live 形 C（解析函数 `Tpt`、状态变量 `f`）、命令桥形 D（`pickPluginMode(e)` @13290944，注入 `this._commandService.executeCommand("bzlPurge.hostmode",…)`）直接命中。
+  - myth 特效：判定变为 `ot=x==="Chat"&&!ft&&et.selected==="myth"`，thread 函数由 `ZRi()` 改为 `wDi()`（`reCfg2` 兜底找服务访问器 `ie`、正则匹配 `selected==="myth"` 命中），`myth 特效: 已打 (cfg=ie, thread=he)` @9665269。
+  - 审批：`patch-approve.js` 现有 RX 规则全中（每调用门、计划切换、计划卡片通知/UI、agent_mode_switch、子代理模型），`approveAll=7`；主审批门/团队门/批量 autoApprove 门在该版本无对应结构（MISS / ➖ 属预期）。
+  - hm-gate 时机：首次打 wb 时离线插件尚未注入桥（`pSys:function` 为 0，hm-gate 记 ➖）；随后离线插件升级 `local.breezell-offline-3.6.14` 适配 1.4.773 并注入 `pSys` 桥（`$e.push(globalThis.BreezellOffline&&globalThis.BreezellOffline.pSys?globalThis.BreezellOffline.pSys(G):G)`），复跑 `repatch-wb.js` 命中 hm-gate 形 A（`hmGate=1`）。
+- 验收：`patch-verify.js` 全量 **66/72 ❌=0**（6 项 ➖ 为无批量门/敏感路径地板/install 无 myth 特效等预期跳过）；`marks.js` `hmLive 1 / hmGate 1 / cmdBridge 1 / approveAll 7`；三根 `node --check` 与 `product.json` 校验和全部一致。
+- 自检：`_v330_test.js` 47/47 PASS（新增 supportedHost 含 1.4.773 断言）；`breezell.supportedHost.tested` 加 `1.4.773`。
+
 ## 3.3.16 — 2026-12-24
 
 **宿主 1.4.771 已适配；控制台顶栏新增「↻ 刷新云端」按钮，强制向 GitHub 拉最新并与本地版本对比。**

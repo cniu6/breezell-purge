@@ -10,10 +10,10 @@ Breezell 编辑器里的**模式级提示词工程插件**：人设、执行口�
 
 | | |
 |---|---|
-| **版本** | 3.3.16 |
+| **版本** | 3.3.17 |
 | **插件 id** | `cniu6.breezell-purge`（单插件自注入，不依赖其他扩展） |
 | **界面** | Box 侧栏 › 空间切换器 › **BZL 破甲 › 控制台**（内嵌页面，不开编辑器标签页） |
-| **宿主验证** | 1.4.771（声明 `min 1.4.52`，底座 1.4.7） |
+| **宿主验证** | 1.4.773（声明 `min 1.4.52`，底座 1.4.7） |
 | **许可** | Apache-2.0 |
 
 ---
@@ -56,7 +56,7 @@ Breezell 编辑器里的**模式级提示词工程插件**：人设、执行口�
 
 ## 2. 30 秒上手
 
-1. **装插件**：`Plugins › Installed › Install local .vsix` → 选 `breezell-purge-3.3.16.vsix`
+1. **装插件**：`Plugins › Installed › Install local .vsix` → 选 `breezell-purge-3.3.17.vsix`
 2. **重启 Breezell**（首次激活会做一次自检 + 首次授权，宿主会记住这 8 项权限，之后不再问）
 3. **打开控制台**：Box 侧栏顶部空间切换器 → **BZL 破甲** → 页面「控制台」
 4. **切模式**：控制台顶部「当前模式」下拉选 `BZL-CTF`（或任意 BZL-*），或直接 `Ctrl+Shift+P` → `破甲：切换模式`
@@ -282,7 +282,7 @@ node tools/pack.js          # 打包到 dist-vsix/，打印 size / entries / sha
 node tools/snapshot.js env.json   # 采集真实环境快照（宿主/运行时/插件/桥/自注入/校验和）
 ```
 
-最近一次成品：`breezell-purge-3.3.16.vsix` · 84,633 B · 20 entries · sha256 `e7f5c6bc7d4aecd135b7e1529be0982e23c867db24b87f5bd522781376b511d1`。
+最近一次成品：`breezell-purge-3.3.17.vsix` · 84606 B · 20 entries · sha256 `5ca9e74568e0a5c08732483bf84bae5cb0683005415b21273b9a8dd0f269b12f`。
 
 命令行验收（不打开界面也能看）：
 

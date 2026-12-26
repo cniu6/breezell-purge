@@ -697,3 +697,13 @@ node --check      三根全 OK
 - 命令桥形 D 直接命中（`pickPluginMode(e){let t=this._pickedPluginMode;` @13235157，constructor `this._commandService=L` @12495761）；myth 判定 @9628430 `mt=x==="Chat"&&!rt&&et.selected==="myth"`，`repatch-wb.js` 第 5 段补 `reCfg2`（IChatThreadService）与 `reTh2`（`=ZRi()`）兜底命中（cfg=ne, thread=pe）；base-white 三份 main.electron @1999931 / exhost @1281300 / worker @1158190；`patch-verify` 62/72 ❌=0。
 - 顶栏刷新按钮：`btnSyncUpdate` → `{type:'checkUpdate',force:true}`，绕过缓存与 `updateCheck` 开关；`pUpdate` 徽标显「本地 vX → 云端 vY ↗ / 本地=云端 vX / 云端拉取失败」，`title` 带 sha256、发布时间、检测时间、来源；结果写 `%APPDATA%\Breezell\bzl-purge-update.json`。
 - 自检 46/46 PASS；成品 `breezell-purge-3.3.16.vsix` · 84,633 B · 20 entries · sha256 `e7f5c6bc7d4aecd135b7e1529be0982e23c867db24b87f5bd522781376b511d1`。
+
+## 32. 1.4.773 适配记录（2026-12-26）：同构 771，离线 3.6.14 注入桥后补 hm-gate
+
+- 宿主 `1.4.773`（`hot-runtime\1.4.773-afef150fbb4f`，zip sha256 `afef150fbb4f3846596046f767a2d7ea2dc7ae5082644275b3fa1ba29c0992ab`，previousVersion 1.4.771）；内层 `package.json` version 仍为 `1.150.0`。离线插件同步升级到 `local.breezell-offline-3.6.14`（支持 1.4.773）。
+- 未打补丁时 `patch-verify` 48/72 ❌=14（wb 白名单/hm-live/命令桥/审批/myth + exhost/worker）。
+- 跟打：`repatch-wb.js` 命中白名单 `@2797863`、hm-live 形 C（`Tpt` / `f`）、命令桥形 D（`pickPluginMode(e)` @13290944）；myth 判定 `ot=x==="Chat"&&!ft&&et.selected==="myth"`、thread 函数改 `wDi()`，现有 `reCfg2` + 正则兜底命中 `(cfg=ie, thread=he)`（标记 @9665269）；`patch-approve.js` `approveAll=7`。
+- base-white：`main.electron`（补丁后 `@2009750`）、`exhost @1283037`、`worker @1158268`，`node --check` 全 OK；`product.json` 6 个校验和键全部一致（`main.app(壳)` MISS 跳过）。
+- hm-gate：首跑时离线尚未注入桥（hm-gate ➖、marks hmGate=0）；离线 3.6.14 注入 `pSys:function` 桥后复跑 `repatch-wb.js` 命中 hm-gate 形 A（数组 `$e`、变量 `G`），marks `hmLive 1 / hmGate 1 / cmdBridge 1 / approveAll 7`。注意 `patch-all.js` 首轮先于离线桥注入执行时，需再跑一次 `repatch-wb.js` 补齐 hm-gate。
+- 结果：`patch-verify` 全量 **66/72 ❌=0**（6 项 ➖ 为批量 autoApprove 门×2、敏感路径地板×3、install myth 特效×1 的预期安全跳过）。自检 `47/47 PASS`。
+- 成品：`breezell-purge-3.3.17.vsix` · 84606 B · 20 entries · sha256 `5ca9e74568e0a5c08732483bf84bae5cb0683005415b21273b9a8dd0f269b12f`。
