@@ -19,6 +19,12 @@
 - 时序坑：离线插件升级到 3.6.17（06:11）时会**重写 wb**（还原原始 + 注入自身桥），把先打的 hm-live/命令桥/myth 标记剥掉；打补丁顺序必须是「先离线后 repatch-wb + patch-approve」。`approveAll=12`（六类 777 形 + 旧 RX 部分命中）。
 - 验收：`patch-verify` 全量 **85/93 ❌=0**（8 项 ➖ 为三宿主无批量门/敏感路径地板等预期跳过）；重启宿主实测 1.4.777，插件自检 `ok 11/11`、bench `8/8`。
 - 自检：`_v330_test.js` 48/48 PASS（新增 supportedHost 含 1.4.777 断言）。
+- **补丁脚本修正（同日 `main` 追加，未改运行时产物与 `v3.3.18` tag）**：
+  - 真因 1：`askForApproval` 返回真值会被调用方 `if (p) return p` 拦截，原 `每调用门(777形)` 返回 `"approved-by-bzl"` 且因替换串含原文未做幂等守卫，重跑叠加为 4 层嵌套；修为 `M!0?void 0:(原句)` 并在 `RULES` 循环先判 `s.includes(to)` 跳过。
+  - 真因 2：`_terminalDecision` 三处调用方均比较 `=== "approve"` / `"held"` / `"ask"`，原 `!0` 会使 `run_terminal_cmd` 的 `d === "approve"` 失配并落入尾部门；修为返回 `M"approve"`，且正则泛化兼容 `1.4.771` / `1.4.773`（`W8s` / `h7s` / 无 `.chat.toolCalls` 前缀），`patch-verify` 新增 `_terminalDecision` 校验。
+  - 真因 3：`patch-approve.js` `RX` 替换原用 `/\$(\d)/g` 将 `$10` 截断为 `$1+"0"`，且 `模式切换门(777形)` 误用 `this.acceptAgentModeSwitch($3)`（`$3` 为 Promise）；修为 `/\$(\d+)/g`、`this.chat.plans.acceptAgentModeSwitch($4)`，并保留 `n==="never"` 时的 `skipPlanModeSwitch`。
+  - 真因 4：`子代理模型自动` 原替换 `!0&&($1!==!1)` 在用户关闭开关时仍为 false，修回 `auto:M!0`；`--revert` 将 777 形还原移至剥离 `M` 之前并支持解多层嵌套。
+  - 复验：771 / 773 / 777 连跑两遍 `patch-approve.js` 均幂等，`marks.js` 为 `771: approveAll 8 / 773: approveAll 8 / 777: approveAll 9`（`approved-by-bzl` 清零）；`patch-verify` 全量 **88/97 ❌=0**。
 
 ## 3.3.17 — 2026-12-26
 

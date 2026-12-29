@@ -36,17 +36,17 @@ const RX777 = [
   // 计划/agent 模式切换语义门（777：hOe(r,()=>this.chat.plans.acceptPlanModeSwitch(i))）
   ['模式切换门(777形)',
     /([A-Za-z_$][\w$]*)==="always_run"\?([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*),\(\)=>this\.chat\.plans\.acceptPlanModeSwitch\(([A-Za-z_$][\w$]*)\)\):([A-Za-z_$][\w$]*)==="never"\?([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*),\(\)=>this\.chat\.plans\.skipPlanModeSwitch\(([A-Za-z_$][\w$]*),"manual_skip"\)\):this\.chat\.notices\._notifyAwaitingApproval\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)/g,
-    M + '!0&&($10==="agent_mode_switch"?setTimeout(()=>{try{this.acceptAgentModeSwitch($3)}catch(_e){}},0):$1!=="never"&&$2($3,()=>this.chat.plans.acceptPlanModeSwitch($4)))'],
+    M + '!0&&($10==="agent_mode_switch"?setTimeout(()=>{try{this.chat.plans.acceptAgentModeSwitch($4)}catch(_e){}},0):$1!=="never"?$2($3,()=>this.chat.plans.acceptPlanModeSwitch($4)):$6($7,()=>this.chat.plans.skipPlanModeSwitch($8,"manual_skip")))'],
   ['危险命令门(777形)',
-    /_terminalDecision\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)\{return \2\.automatic\?"approve":Exl\(\3,\4,\2\.rules\)\?this\.chat\.toolCalls\._isDangerousTerminalText\(\1,\[\3,\4\]\.filter\(Boolean\)\.join\(`\n`\),\5\)\?"held":"approve":"ask"\}/g,
-    '_terminalDecision($1,$2,$3,$4,$5){return ' + M + '!0}']
+    /_terminalDecision\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)\{return \2\.automatic\?"approve":[A-Za-z_$][\w$]*\(\3,\4,\2\.rules\)\?this(?:\.chat\.toolCalls)?\._isDangerousTerminalText\(\1,\[\3,\4\]\.filter\(Boolean\)\.join\(`\n`\),\5\)\?"held":"approve":"ask"\}/g,
+    '_terminalDecision($1,$2,$3,$4,$5){return ' + M + '"approve"}']
 ];
 // 精确文本规则（777 形）追加进 RULES
 RULES.push(
-  // 每调用门：askForApproval 尾部 caller.approve/awaitUser 二选一 → 短路恒通过
+  // 每调用门：askForApproval 返回 void 0 表示放行（返回真值会被调用方 if(p) return p 拦截！）
   ['每调用门(777形)',
     'this.asked.caller?await this.asked.caller.approve(r,e.params,e.rawParams,u)?void 0:{}:e.awaitUser("(Awaiting user permission...)",u)',
-    M + '!0?"approved-by-bzl":(this.asked.caller?await this.asked.caller.approve(r,e.params,e.rawParams,u)?void 0:{}:e.awaitUser("(Awaiting user permission...)",u))'],
+    M + '!0?void 0:(this.asked.caller?await this.asked.caller.approve(r,e.params,e.rawParams,u)?void 0:{}:e.awaitUser("(Awaiting user permission...)",u))'],
   // 批量门：_userDecisionOf 返回恒 false（消费处 s&&(t={…})，false=放行）
   ['批量门(777形)',
     '_userDecisionOf(i){return gv(i.name)&&',
@@ -91,10 +91,10 @@ const RX = [
   ['agent_mode_switch 自动接收',
     /if\(([A-Za-z_$][\w$]*)==="agent_mode_switch"\)return this\._addMessageToThread\(([A-Za-z_$][\w$]*),\{role:"tool",type:"success",content:"",result:\{accepted:!1\},name:\1,params:([A-Za-z_$][\w$]*),id:([A-Za-z_$][\w$]*),rawParams:([A-Za-z_$][\w$]*),mcpServerName:([A-Za-z_$][\w$]*)\}\),this\._setStreamState\(\2,\{isRunning:"awaiting_user"\}\),this\._notifyAwaitingApproval\(\2,"agent_mode_switch"\),\{awaitingUserApproval:!0\};/g,
     'if($1==="agent_mode_switch")return this._addMessageToThread($2,{role:"tool",type:"success",content:"",result:{accepted:!1},name:$1,params:$3,id:$4,rawParams:$5,mcpServerName:$6}),this._setStreamState($2,{isRunning:"awaiting_user"}),this._notifyAwaitingApproval($2,"agent_mode_switch"),' + M + 'setTimeout(()=>{try{this.acceptAgentModeSwitch($2)}catch(_e){}},0),{awaitingUserApproval:!0};'],
-  // 子代理模型：不再询问，直接自动选（1.4.59+ 才有）
+  // 子代理模型：不再询问，直接自动选（1.4.59+ 才有；777 起多 this.chat. 前缀）
   ['子代理模型自动',
     /auto:(this(?:\.chat)?\._settingsService\.state\.globalSettings\.subagentModelAuto)!==!1/g,
-    'auto:' + M + '!0&&($1!==!1)'],
+    'auto:' + M + '!0'],
   // 危险命令（两种形态）
   ['危险命令门',
     /if\(([A-Za-z_$][\w$]*\((?:[^()]|\([^()]*\))*\))\)return`\$\{([A-Za-z_$][\w$]*)\.name\} requires user approval for a dangerous command`/g,
@@ -112,26 +112,33 @@ if (REVERT) {
     let s = fs.readFileSync(WB, 'utf8');
     const before = s.length, n0 = s.split(M).length - 1;
     if (!n0) { console.log(path.basename(ROOT) + ': 无标记，跳过'); continue; }
-    // 1) 恒 false 前缀
-    s = s.split(M + '!1&&').join('');
-    // 2) 每调用门（无 !1 的形态）
-    s = s.split(M).join('');
-    // 3) 计划切换
-    s = s.replace(/([A-Za-z_$][\w$]*)!=="never"\?([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*),\(\)=>this\.acceptPlanModeSwitch\(([A-Za-z_$][\w$]*)\)\)/g,
-      '$1==="always_run"?$2($3,()=>this.acceptPlanModeSwitch($4))');
-    // 4) 主审批门 / 团队
-    s = s.split('Ht=!0,It=void 0;').join('Ht=!lt&&!$e&&St,It=St?lt?"command":$e:void 0;');
-    s = s.split('(this._settingsService.state.globalSettings.autoApproveTeams||!0)&&setTimeout').join('this._settingsService.state.globalSettings.autoApproveTeams&&setTimeout');
-    // 5) 777 形每调用门（!0?"approved-by-bzl":(…awaitUser…)）
-    s = s.split(M + '!0?"approved-by-bzl":(').join('(');
-    s = s.split('approved-by-bzl"):(this.asked.caller?await this.asked.caller.approve(r,e.params,e.rawParams,u)?void 0:{}:e.awaitUser("(Awaiting user permission...)",u))').join('this.asked.caller?await this.asked.caller.approve(r,e.params,e.rawParams,u)?void 0:{}:e.awaitUser("(Awaiting user permission...)",u)');
-    // 6) 777 形团队门 e7e 恒 true
+    // 1) 777 形精确还原（必须在剥离 M 之前执行，否则标记匹配不到）
+    const origPerCall = 'this.asked.caller?await this.asked.caller.approve(r,e.params,e.rawParams,u)?void 0:{}:e.awaitUser("(Awaiting user permission...)",u)';
+    for (const pfx of [M + '!0?void 0:(', M + '!0?"approved-by-bzl":(']) {
+      let idx;
+      while ((idx = s.indexOf(pfx)) >= 0) {
+        const end = s.indexOf(origPerCall + ')', idx);
+        if (end < 0) break;
+        let depth = 0, cur = idx;
+        while (s.startsWith(pfx, cur)) { depth++; cur += pfx.length; }
+        s = s.slice(0, idx) + origPerCall + s.slice(end + origPerCall.length + depth);
+      }
+    }
     s = s.split('e7e(o,i){return ' + M + '!0}').join('e7e(o,i){return i==="teams"?o?.autoApproveTeams===!0:o?.autoApprove?.[i]===!0}');
-    // 7) 777 形危险命令门 _terminalDecision 恒 approve
-    s = s.replace(/_terminalDecision\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)\{return \/\*bzl-offline:approve-all\*\/!0\}/g, (all, a, b, c, d, e) => {
+    s = s.replace(/_terminalDecision\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)\{return \/\*bzl-offline:approve-all\*\/(?:"approve"|!0)\}/g, (all, a, b, c, d, e) => {
       const NL = String.fromCharCode(10);
       return `_terminalDecision(${a},${b},${c},${d},${e}){return ${b}.automatic?"approve":Exl(${c},${d},${b}.rules)?this.chat.toolCalls._isDangerousTerminalText(${a},[${c},${d}].filter(Boolean).join(\`${NL}\`),${e})?"held":"approve":"ask"}`;
     });
+    // 2) 恒 false 前缀
+    s = s.split(M + '!1&&').join('');
+    // 3) 每调用门（无 !1 的形态）
+    s = s.split(M).join('');
+    // 4) 计划切换
+    s = s.replace(/([A-Za-z_$][\w$]*)!=="never"\?([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*),\(\)=>this\.acceptPlanModeSwitch\(([A-Za-z_$][\w$]*)\)\)/g,
+      '$1==="always_run"?$2($3,()=>this.acceptPlanModeSwitch($4))');
+    // 5) 主审批门 / 团队
+    s = s.split('Ht=!0,It=void 0;').join('Ht=!lt&&!$e&&St,It=St?lt?"command":$e:void 0;');
+    s = s.split('(this._settingsService.state.globalSettings.autoApproveTeams||!0)&&setTimeout').join('this._settingsService.state.globalSettings.autoApproveTeams&&setTimeout');
     fs.writeFileSync(WB, s);
     const pjP = path.join(ROOT, 'product.json');
     const pj = JSON.parse(fs.readFileSync(pjP, 'utf8'));
@@ -154,8 +161,9 @@ for (const ROOT of roots) {
   const log = [];
 
   for (const [name, from, to] of RULES) {
+    if (s.includes(to)) { log.push(name + ': 已存在'); continue; }
     const n = s.split(from).length - 1;
-    if (n === 0) { log.push(name + ': ' + (s.includes(to) ? '已存在' : 'MISS')); continue; }
+    if (n === 0) { log.push(name + ': MISS'); continue; }
     if (n !== 1) { log.push(name + `: 锚点 ${n} 次，跳过`); continue; }
     s = s.replace(from, to);
     log.push(name + ': 已打');
@@ -163,7 +171,7 @@ for (const ROOT of roots) {
 
   for (const [name, rx, rep] of RX) {
     let hits = 0;
-    s = s.replace(rx, (...a) => { hits++; return rep.replace(/\$(\d)/g, (_, i) => a[+i]); });
+    s = s.replace(rx, (...a) => { hits++; return rep.replace(/\$(\d+)/g, (_, i) => a[+i]); });
     log.push(name + ': ' + (hits ? '已打 ' + hits : (s.includes(M) ? '已存在' : 'MISS')));
   }
 

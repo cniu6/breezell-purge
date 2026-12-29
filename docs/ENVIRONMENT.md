@@ -716,3 +716,4 @@ node --check      三根全 OK
 - 时序坑：离线 3.6.17 会重写 wb（备份→还原原始→注入自身桥），剥掉先打的标记；正确顺序「先离线后 repatch-wb + patch-approve」。
 - 结果：`marks` 777 `whitelist 62 / hmLive 1 / hmGate 1 / cmdBridge 1 / approveAll 12`；`patch-verify` 全量 **85/93 ❌=0**；重启实测自检 `ok 11/11`、bench `8/8`、host 1.4.777。自检 `48/48 PASS`。
 - 成品：`breezell-purge-3.3.18.vsix` · 84617 B · 20 entries · sha256 `ee8077e4a36e4d798aa32ecc86526b39d87a0c59e44b26eca1e40744ffadb798`。
+- 修正复验（同日 `main` 追加）：修复 777 首轮补丁 4 处问题——每调用门 `"approved-by-bzl"` 四层嵌套 → 单层 `void 0` + `RULES` 幂等守卫；`_terminalDecision` `!0` → `"approve"`（并泛化命中 771/773，修复 `run_terminal_cmd` 失配）；`模式切换门(777形)` `/\$(\d+)/g` + `this.chat.plans.acceptAgentModeSwitch($4)` + 保留 `never` 跳过；`子代理模型自动` `!0&&($1!==!1)` → `!0`；`--revert` 顺序与解嵌套修复。复验：`marks` `771/773: approveAll 8`、`777: approveAll 9`（零重复注入、`approved-by-bzl` = 0），两轮 `patch-approve` 幂等；`patch-verify` 全量 **88/97 ❌=0**。

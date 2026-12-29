@@ -57,7 +57,7 @@
         "1.4.773",
         "1.4.777"
       ],
-      "note": "3.3.18（预）：宿主 1.4.777 已补丁适配（单门新结构：每调用门/批量门/_userDecisionOf/模式切换分流/危险命令 held/团队 e7e 六落点，patch-verify 85/93 ❌=0）。待随 3.3.18 发布。"
+      "note": "3.3.18：宿主 1.4.777 已适配（审批单门新结构：每调用门 void 0 / _userDecisionOf !1&& / 模式切换分流保留 never 跳过 / _terminalDecision \"approve\" 泛化兼容 771/773/777 / e7e !0 / 子代理 auto:!0，patch-verify 88/97 ❌=0）。"
     }
   },
   "contributes": {
