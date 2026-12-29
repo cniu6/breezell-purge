@@ -707,3 +707,12 @@ node --check      三根全 OK
 - hm-gate：首跑时离线尚未注入桥（hm-gate ➖、marks hmGate=0）；离线 3.6.14 注入 `pSys:function` 桥后复跑 `repatch-wb.js` 命中 hm-gate 形 A（数组 `$e`、变量 `G`），marks `hmLive 1 / hmGate 1 / cmdBridge 1 / approveAll 7`。注意 `patch-all.js` 首轮先于离线桥注入执行时，需再跑一次 `repatch-wb.js` 补齐 hm-gate。
 - 结果：`patch-verify` 全量 **66/72 ❌=0**（6 项 ➖ 为批量 autoApprove 门×2、敏感路径地板×3、install myth 特效×1 的预期安全跳过）。自检 `47/47 PASS`。
 - 成品：`breezell-purge-3.3.17.vsix` · 84606 B · 20 entries · sha256 `5ca9e74568e0a5c08732483bf84bae5cb0683005415b21273b9a8dd0f269b12f`。
+
+## 33. 1.4.777 适配记录（2026-12-29）：审批单门形态 + 777 形六落点
+
+- 宿主 `1.4.777`（`hot-runtime\1.4.777-8546e61ff89b`，zip sha256 `8546e61ff89be44c949a7e6ab09743c5b94ec45bdfd8885182d4ef82e4698aca`，70,134,388 B）；manifest 端点 `https://api.breezell.com/api/hot-updates/latest?baseVersion=1.4.7&current=<ver>&platform=all&quality=stable&rollback=1`。内层 package.json version 仍 `1.150.0`。离线插件同步升到 `local.breezell-offline-3.6.17`。
+- 未打补丁时 `patch-verify` 77/93 ❌=8；workbench 同构 771/773：白名单 `@2802278`、hm-live 形 C（`sgt`/`f`）、命令桥形 D、myth `ct=x==="Chat"&&!gt&&at.selected==="myth"`（`tPi()`，cfg=le, thread=me）；base-white me @2052477 / exhost @1285431 / worker @1160667。
+- 审批结构重做：`askForApproval` 三元化（`caller?approve:awaitUser`）、`_userDecisionOf` 单点批量决策、`_terminalDecision` 收纳危险 held、`e7e("teams")` 团队读值。`patch-approve.js` 加 777 形六落点（每调用门/批量门/模式切换分流/危险命令/团队/子代理），verify 同步接受新标记。
+- 时序坑：离线 3.6.17 会重写 wb（备份→还原原始→注入自身桥），剥掉先打的标记；正确顺序「先离线后 repatch-wb + patch-approve」。
+- 结果：`marks` 777 `whitelist 62 / hmLive 1 / hmGate 1 / cmdBridge 1 / approveAll 12`；`patch-verify` 全量 **85/93 ❌=0**；重启实测自检 `ok 11/11`、bench `8/8`、host 1.4.777。自检 `48/48 PASS`。
+- 成品：`breezell-purge-3.3.18.vsix` · 84617 B · 20 entries · sha256 `ee8077e4a36e4d798aa32ecc86526b39d87a0c59e44b26eca1e40744ffadb798`。

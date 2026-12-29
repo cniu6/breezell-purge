@@ -2,6 +2,24 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.3.18 — 2026-12-29
+
+**宿主 1.4.777 已适配：审批结构重做为「单门」形态（无每调用 if/批量 autoApprove[]/主审批门文本），补丁脚本新增 777 形六落点。**
+
+- 宿主 `1.4.777`（`hot-runtime\1.4.777-8546e61ff89b`，zip sha256 `8546e61ff89be44c949a7e6ab09743c5b94ec45bdfd8885182d4ef82e4698aca`，70,134,388 B；manifest `api.breezell.com/api/hot-updates/latest`），手动下载解压 + 切 `current.json`（previousVersion 1.4.773）。
+- 审批结构重做（真因）：`askForApproval` 尾部不再有 `if(...)` 门，改为 `this.asked.caller?…approve(…):e.awaitUser("(Awaiting user permission…)")` 三元；批量预检改由 `_userDecisionOf(i)` 单点决策（消费处 `s&&(t={…})`）；危险命令 held 门收敛进 `_terminalDecision()`；团队批准读 `e7e("teams")`。`tools/patch-approve.js` 新增 777 形规则：
+  - 每调用门：整句短路 `M!0?"approved-by-bzl":(原句)`；
+  - 批量门：`_userDecisionOf` 返回恒 `M!1&&gv(i.name)&&…`；
+  - 模式切换门：`M!0&&(e==="agent_mode_switch"?setTimeout(acceptAgentModeSwitch):(n!=="never"&&hOe(r,()=>acceptPlanModeSwitch)))`（agent_mode 分流自动接受）；
+  - 危险命令门：`_terminalDecision(…){return M!0}`（held/ask 全消）；
+  - 团队门：`e7e(o,i){return M!0}`；
+  - 子代理模型：`auto:M!0&&(this.chat._settingsService…!==!1)`（`this.chat.` 前缀泛化）。
+- `tools/patch-verify.js` 同步接受 777 形标记（每调用门 `approved-by-bzl`、计划切换 `!0&&(e==="agent_mode_switch"?setTimeout` 分流形等）。
+- workbench 落点：白名单 `@2802278`、hm-live 形 C（`sgt`/`f`）、hm-gate 形 A、命令桥形 D（`pickPluginMode(e)`）、myth 特效 `ct=x==="Chat"&&!gt&&at.selected==="myth"`（thread 函数 `tPi()`，cfg=le, thread=me）；base-white `main.electron @2052477`、`exhost @1285431`、`worker @1160667`，`node --check` 全 OK。
+- 时序坑：离线插件升级到 3.6.17（06:11）时会**重写 wb**（还原原始 + 注入自身桥），把先打的 hm-live/命令桥/myth 标记剥掉；打补丁顺序必须是「先离线后 repatch-wb + patch-approve」。`approveAll=12`（六类 777 形 + 旧 RX 部分命中）。
+- 验收：`patch-verify` 全量 **85/93 ❌=0**（8 项 ➖ 为三宿主无批量门/敏感路径地板等预期跳过）；重启宿主实测 1.4.777，插件自检 `ok 11/11`、bench `8/8`。
+- 自检：`_v330_test.js` 48/48 PASS（新增 supportedHost 含 1.4.777 断言）。
+
 ## 3.3.17 — 2026-12-26
 
 **宿主 1.4.773 已适配：与 1.4.771 同构，现有补丁脚本全部命中；离线 3.6.14 注入 pSys 桥后补齐 hm-gate。**

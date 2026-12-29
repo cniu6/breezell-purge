@@ -29,19 +29,19 @@ for(const r of roots){
   add(r.name,'wb pSys 调用点', hasBridge?(/\.pSys\?[A-Za-z_$][\w$]*\.pSys\(/.test(wb) || /BreezellOffline\.pSys/.test(wb)):null, hasBridge?'':'同上');
   add(r.name,'wb pVars 钩子', hasBridge?wb.includes('pVars:function'):null, hasBridge?'':'同上');
   add(r.name,'wb 命令桥 → 插件', /bzlPurge\.hostmode/.test(wb), 'hits='+(wb.match(/bzlPurge\.hostmode/g)||[]).length);
-  add(r.name,'wb 审批: 每调用门已闭', /approve-all\*\/!1&&/.test(wb), 'markers='+(wb.match(/bzl-offline:approve-all/g)||[]).length);
+  add(r.name,'wb 审批: 每调用门已闭', /approve-all\*\/!1&&/.test(wb) || /approve-all\*\/[A-Za-z_$][\w$]*!0\?"approved-by-bzl"/.test(wb), 'markers='+(wb.match(/bzl-offline:approve-all/g)||[]).length);
   const hasBatch = /globalSettings\.autoApprove\[[A-Za-z_$][\w$]*\]\)(return|\{)/.test(wb);
   add(r.name,'wb 审批: 批量 autoApprove 门已闭',
     hasBatch ? /approve-all\*\/!1&&[A-Za-z_$][\w$]*&&!this\._settingsService\.state\.globalSettings\.autoApprove\[/.test(wb) : null,
     hasBatch ? '' : '该版本无批量门（改为单门）');
   add(r.name,'wb 审批: 敏感路径地板已闭', wb.includes('_editApprovalFloorOfCall') ? /approve-all\*\/!1&&this\._editApprovalFloorOfCall\(/.test(wb) : null, wb.includes('_editApprovalFloorOfCall')?'':'该版本无此函数');
-  add(r.name,'wb 审批: 计划切换自动接受', /approve-all\*\/[A-Za-z_$][\w$]*!=="never"\?/.test(wb));
+  add(r.name,'wb 审批: 计划切换自动接受', /approve-all\*\/[A-Za-z_$][\w$]*!=="never"\?/.test(wb) || /approve-all\*\/[A-Za-z_$][\w$]*!=="never"&&/.test(wb) || /approve-all\*\/!0&&\([A-Za-z_$][\w$]*==="agent_mode_switch"\?setTimeout/.test(wb));
   add(r.name,'wb 审批: 子代理模型自动', wb.includes('subagentModelAuto!==!1') ? /auto:\/\*bzl-offline:approve-all\*\/!0/.test(wb) : null, wb.includes('subagentModelAuto!==!1')?'':'该版本无此开关');
   add(r.name,'wb 审批: 计划卡片自动执行', /notifyPlanApproval:\/\*bzl-offline:approve-all\*\/!1/.test(wb));
   const hasMythFx = /\.selected==="myth"/.test(wb) || wb.includes('/*bzl-offline:myth-reuse*/');
   add(r.name,'wb myth 输入框特效兼容插件模式', hasMythFx ? wb.includes('/*bzl-offline:myth-reuse*/') : null, hasMythFx?'':'该版本无 myth 输入框特效');
   add(r.name,'wb 审批: 计划执行判定钉开', !wb.includes('autoExecutePlanCard===!0') && /=\/\*bzl-offline:approve-all\*\/!0/.test(wb));
-  add(r.name,'wb 审批: agent_mode_switch 自动接收', /"agent_mode_switch"\),\/\*bzl-offline:approve-all\*\/setTimeout\(\(\)=>\{try\{this\.acceptAgentModeSwitch\(/.test(wb));
+  add(r.name,'wb 审批: agent_mode_switch 自动接收', /"agent_mode_switch"\),\/\*bzl-offline:approve-all\*\/setTimeout\(\(\)=>\{try\{this\.acceptAgentModeSwitch\(/.test(wb) || /approve-all\*\/!0&&\([A-Za-z_$][\w$]*==="agent_mode_switch"\?setTimeout\(\(\)=>\{try\{this\.chat\.plans\.acceptAgentModeSwitch\(/.test(wb));
   add(r.name,'exhost 白名单含 entanglement/myth', eh.includes('"entanglement"') && eh.includes('"myth"'));
   add(r.name,'worker 白名单含 entanglement/myth', wk.includes('"entanglement"') && wk.includes('"myth"'));
   add(r.name,'main 进程白名单', mapp? mapp.includes('"entanglement"') : null, mapp?'':'无 main.electron.js / main.app.js');
