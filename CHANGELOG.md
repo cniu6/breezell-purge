@@ -2,6 +2,19 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.4.0 — 2026-12-29
+
+**控制台统一 Breezell Box 视觉规范 + 前端 / 配置 / 数据结构 Bug 全量修复（纯工程重构，未修改核心注入策略与宿主补丁脚本）。**
+
+- **统一视觉风格（`ui/console.html`）**：对齐 `breezell-offline` 设计规范，`max-width: 1180px` 居中 `.wrap`，`14px` 青绿微渐变玻璃顶栏 `.hd`（含 22×22 SVG 盾牌图标，无 emoji），粘性毛玻璃 `.tabs`（`backdrop-filter: blur(10px)` + `:focus-visible` 焦点环 + `@media (prefers-reduced-motion: reduce)`），`12px` `.card` + `3px × 14px` 青绿 `.ico` 竖条，`.tgl` 拨动开关，统一 `.btn / .gh / .dg / .sm` 按钮，右下角浮动 `#toast` 堆栈提示；保留既有回归断言要求的全部 DOM ID 与 JS 片段。
+- **前端与结构修复（`ui/console.html`）**：补建 `<section class="sec" id="s-ctx">` 并移入 `#ctxCard`（修复「上下文」页签空白）；清理 `#s-main` 多余 `</div>` 和重复 `$('cStrip').onchange`；移除 `window.prompt` 改发 `persona-pick` 消息；在 `render(st)` 内同步 `#inPersonaFile` / `#mPersonaFile` 并调用 `ctxRenderFields()`（输入带 150ms 防抖预览）与 `msRender()`（支持字符串/对象模型名且不覆盖未保存选择）；将 `.plist` 拖拽监听限定于 `.plist[data-mode]`，避免与 `#stackList` 冲突。
+- **后端配置与数据结构修复（`dist/console.js`、`dist/extension.js`）**：
+  - `state()` 清理重复键 `injectRules:`，新增 `ctx: { templates, drafts }`（保留 `ctxTemplates` 兼容），将 `modeSource.providers[].models` 从 `.length` 数字改为模型名字符串数组。
+  - `handle()` 清理三遍重复 `stripOn` 赋值；新增 `persona-pick` 调用 `vscode.window.showOpenDialog`；`grant` 遍历全部 `(b && b.permissions)`（8 项）；`current-mode` 修正 `hostMode` 前缀为 `plugin:cniu6.breezell-purge/`；`mode-source` 保存完整对象 `{ source, provider, model }` 并在当前模式时立即生效。
+  - `export` / `import` 升级为 `_fmt: 'bzl-purge/2'` 完整配置往返，向后兼容 v1 JSON。
+  - `spaceState()` 改为读取 `inj.cap || inj.max || 20000`；`applyModeSource()` 兼容历史字符串与对象并导出供自检调用。
+- **测试与产物**：`tools/_v330_test.js` 增补 v3.4.0 断言并隔离临时 `APPDATA` 目录，实测 **61/61 PASS**；全部 `dist/*.js` 及 `ui/console.html` 内联脚本语法检查通过；成品 `breezell-purge-3.4.0.vsix` · `88018 B` · `20 entries` · sha256 `82d6e298d582ac86c368933e19af09dfc42fe846d62e13bb1ad2f7ab247d9d6b`；装机 `cniu6.breezell-purge-3.4.0`（18 文件 · 235365 B · `extensions.json` 21 条）。
+
 ## 3.3.18 — 2026-12-29
 
 **宿主 1.4.777 已适配：审批结构重做为「单门」形态（无每调用 if/批量 autoApprove[]/主审批门文本），补丁脚本新增 777 形六落点。**

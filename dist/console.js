@@ -94,6 +94,8 @@ function make(h) {
   function state() {
     const HF = (id, d) => { try { return (h[id] ? h[id]() : d); } catch (e) { return d; } };
     const c = h.cfg();
+    const curMode = modeNorm(h.currentMode ? h.currentMode() : 'bzl-ctf');
+    const ctxTemplates = CTX.CTX_TEMPLATES.map(t => ({ id: t.id, title: t.title, icon: t.icon, desc: t.desc, order: t.order, fields: t.fields.map(x => ({ k: x.k, label: x.label, ph: x.ph })) }));
     return {
       version: h.version || '',
       host: HF('hostCompat', null),
@@ -102,7 +104,7 @@ function make(h) {
       enabled: !!c.get('enabled', true),
       armed: !!h.isArmed(),
       armWhy: h.armWhy(),
-      injectRules: !!c.get('injectRules', true),      injectRules: !!c.get('injectRules', true),
+      injectRules: !!c.get('injectRules', true),
       selfInject: c.get('selfInject', true) !== false,
       ctxBudget: Number(c.get('ctxBudget', 20000)) || 20000,
       injectTarget: String(c.get('injectTarget', 'context') || 'context'),
@@ -138,21 +140,25 @@ function make(h) {
       ],
       states: {},
       presets: presetsState(c),
-      ctxTemplates: CTX.CTX_TEMPLATES.map(t => ({ id: t.id, title: t.title, icon: t.icon, desc: t.desc, order: t.order, fields: t.fields.map(x => ({ k: x.k, label: x.label, ph: x.ph })) })),
+      ctxTemplates: ctxTemplates,
+      ctx: { templates: ctxTemplates, drafts: c.get('ctxDraft', {}) || {} },
       modeSource: (function () {
         const map = modeSourceMap(c);
         const providers = (function () {
           try {
             const f = path.join(process.env.APPDATA || '', 'Breezell', 'breezell-offline-providers.json');
             const j = JSON.parse(fs.readFileSync(f, 'utf8'));
-            return (j.providers || []).map(p => ({ id: p.id, baseUrl: p.baseUrl || '', hasKey: !!p.apiKey, def: p.defaultModel || '', models: (p.models || []).length }));
+            return (j.providers || []).map(p => ({
+              id: p.id, baseUrl: p.baseUrl || '', hasKey: !!p.apiKey, def: p.defaultModel || '',
+              models: (Array.isArray(p.models) ? p.models : []).map(md => typeof md === 'string' ? md : (md && (md.name || md.id) || '')).filter(Boolean)
+            }));
           } catch (e) { return []; }
         })();
         return {
           map: map,
           kinds: SOURCE_KINDS,
           providers: providers,
-          current: map[h.currentMode ? h.currentMode() : 'bzl-ctf'] || 'none',
+          current: map[curMode] || 'none',
           hostFile: path.join(process.env.APPDATA || '', 'Breezell', 'breezell-offline-config.json')
         };
       })(),
@@ -215,7 +221,7 @@ function make(h) {
         for (const k of ['enabled', 'injectRules', 'autoApprove']) {
           if (typeof d[k] === 'boolean') await c.update(k, d[k], vscode.ConfigurationTarget.Global);
         }
-        if (typeof d.stripOn === 'boolean') await c.update('stripServerMarks', d.stripOn, vscode.ConfigurationTarget.Global);if (typeof d.stripOn === 'boolean') await c.update('stripServerMarks', d.stripOn, vscode.ConfigurationTarget.Global);
+        if (typeof d.stripOn === 'boolean') await c.update('stripServerMarks', d.stripOn, vscode.ConfigurationTarget.Global);
         if (typeof d.selfInject === 'boolean') await c.update('selfInject', d.selfInject, vscode.ConfigurationTarget.Global);
         if (d.ctxBudget) await c.update('ctxBudget', Math.min(20000, Math.max(1000, Number(d.ctxBudget) || 20000)), vscode.ConfigurationTarget.Global);
         if (typeof d.injectTarget === 'string' && ['context', 'text', 'both'].indexOf(d.injectTarget) >= 0) await c.update('injectTarget', d.injectTarget, vscode.ConfigurationTarget.Global);
@@ -223,7 +229,6 @@ function make(h) {
         if (typeof d.currentMode === 'string') await c.update('currentMode', d.currentMode, vscode.ConfigurationTarget.Global);
         if (typeof d.probeText === 'string') await c.update('probeText', d.probeText, vscode.ConfigurationTarget.Global);
         if (d.pollMs) await c.update('pollMs', Math.min(15000, Math.max(1000, Number(d.pollMs) || 3000)), vscode.ConfigurationTarget.Global);
-        if (typeof d.stripOn === 'boolean') await c.update('stripServerMarks', d.stripOn, vscode.ConfigurationTarget.Global);
         const on = !!c.get('enabled', true);
         h.disarm(); if (on) h.arm();
         await h.writeSelftest({ event: 'console-save' });
@@ -238,8 +243,12 @@ function make(h) {
       }
 
       if (m.type === 'grant') {
+        const b = h.B();
+        const list = (b && Array.isArray(b.permissions) && b.permissions.length)
+          ? b.permissions
+          : ['chat.intercept', 'chat.read', 'chat.events', 'chat.approve', 'chat.send', 'models.request', 'agent.hooks', 'ui.contribute'];
         const out = [];
-        for (const k of ['chat.intercept', 'chat.read', 'chat.approve', 'agent.hooks', 'ui.contribute']) {
+        for (const k of list) {
           out.push(k + '=' + (await h.ensurePerm(k)));
         }
         await h.writeSelftest({ event: 'console-grant' });
@@ -269,13 +278,41 @@ function make(h) {
           });
           if (!uri) return;
           const data = {
-            _fmt: 'bzl-purge/1', at: new Date().toISOString(),
-            enabled: !!c.get('enabled', true), injectRules: !!c.get('injectRules', true),
-            autoApprove: !!c.get('autoApprove', true), pollMs: Number(c.get('pollMs', 3000)) || 3000,
-            rulesText: h.rulesText(), tail: h.tailText()
+            _fmt: 'bzl-purge/2', at: new Date().toISOString(), version: h.version || '',
+            enabled: !!c.get('enabled', true),
+            injectRules: !!c.get('injectRules', true),
+            autoApprove: !!c.get('autoApprove', true),
+            selfInject: c.get('selfInject', true) !== false,
+            stripServerMarks: c.get('stripServerMarks', true) !== false,
+            autoGrantPermissions: c.get('autoGrantPermissions', true) !== false,
+            updateCheck: c.get('updateCheck', true) !== false,
+            ignoreHostCheck: !!c.get('ignoreHostCheck', false),
+            realtestOnStart: !!c.get('realtestOnStart', false),
+            benchOnOpen: !!c.get('benchOnOpen', false),
+            openConsoleOnStart: !!c.get('openConsoleOnStart', false),
+            ctxBudget: Number(c.get('ctxBudget', 20000)) || 20000,
+            pollMs: Number(c.get('pollMs', 3000)) || 3000,
+            injectTarget: String(c.get('injectTarget', 'context') || 'context'),
+            injectMode: h.injectMode ? h.injectMode() : 'both',
+            promptMode: h.promptMode ? h.promptMode() : 'strict',
+            currentMode: modeNorm(h.currentMode ? h.currentMode() : 'bzl-ctf'),
+            rulesText: String(c.get('rulesText', '') || ''),
+            tail: String(c.get('tail', '') || ''),
+            seed: String(c.get('seed', '') || ''),
+            persona: String(c.get('persona', '') || ''),
+            personaFile: String(c.get('personaFile', '') || ''),
+            probeText: String(c.get('probeText', '') || ''),
+            packs: c.get('packs', []) || [],
+            packTexts: c.get('packTexts', {}) || {},
+            modePacks: c.get('modePacks', {}) || {},
+            stackOrder: c.get('stackOrder', []) || [],
+            stackOff: c.get('stackOff', []) || [],
+            stackText: c.get('stackText', {}) || {},
+            ctxDraft: c.get('ctxDraft', {}) || {},
+            modeSource: modeSourceMap(c)
           };
           fs.writeFileSync(uri.fsPath, JSON.stringify(data, null, 2), 'utf8');
-          post({ type: 'toast', text: '已导出：' + uri.fsPath });
+          post({ type: 'toast', text: '已导出（v2）：' + uri.fsPath });
         } catch (e) { post({ type: 'toast', text: '导出失败：' + (e && e.message) }); }
         return;
       }
@@ -285,16 +322,35 @@ function make(h) {
           const pick = await vscode.window.showOpenDialog({ canSelectMany: false, filters: { JSON: ['json'] }, openLabel: '导入破甲配置' });
           if (!pick || !pick.length) return;
           const o = JSON.parse(fs.readFileSync(pick[0].fsPath, 'utf8'));
-          for (const k of ['enabled', 'injectRules', 'autoApprove']) {
+          if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('配置文件格式无效');
+          for (const k of ['enabled', 'injectRules', 'autoApprove', 'selfInject', 'stripServerMarks', 'autoGrantPermissions', 'updateCheck', 'ignoreHostCheck', 'realtestOnStart', 'benchOnOpen', 'openConsoleOnStart']) {
             if (typeof o[k] === 'boolean') await c.update(k, o[k], vscode.ConfigurationTarget.Global);
           }
-          if (o.pollMs) await c.update('pollMs', Math.min(15000, Math.max(1000, Number(o.pollMs) || 3000)), vscode.ConfigurationTarget.Global);
-          if (typeof o.rulesText === 'string') await c.update('rulesText', o.rulesText, vscode.ConfigurationTarget.Global);
-          if (typeof o.tail === 'string') await c.update('tail', o.tail, vscode.ConfigurationTarget.Global);
+          if (typeof o.stripOn === 'boolean' && typeof o.stripServerMarks !== 'boolean') {
+            await c.update('stripServerMarks', o.stripOn, vscode.ConfigurationTarget.Global);
+          }
+          if (o.pollMs !== undefined) await c.update('pollMs', Math.min(15000, Math.max(1000, Number(o.pollMs) || 3000)), vscode.ConfigurationTarget.Global);
+          if (o.ctxBudget !== undefined) await c.update('ctxBudget', Math.min(20000, Math.max(1000, Number(o.ctxBudget) || 20000)), vscode.ConfigurationTarget.Global);
+          if (typeof o.injectTarget === 'string' && ['context', 'text', 'both'].indexOf(o.injectTarget) >= 0) await c.update('injectTarget', o.injectTarget, vscode.ConfigurationTarget.Global);
+          if (typeof o.injectMode === 'string' && ['system', 'user', 'both'].indexOf(o.injectMode) >= 0) await c.update('injectMode', o.injectMode, vscode.ConfigurationTarget.Global);
+          if (typeof o.promptMode === 'string' && ['append', 'replace', 'replace-hard', 'strict'].indexOf(o.promptMode) >= 0) await c.update('promptMode', o.promptMode, vscode.ConfigurationTarget.Global);
+          if (typeof o.currentMode === 'string') {
+            const nm = modeNorm(o.currentMode);
+            if (PR.MODES.some(x => x.id === nm)) await c.update('currentMode', nm, vscode.ConfigurationTarget.Global);
+          }
+          for (const k of ['rulesText', 'tail', 'seed', 'persona', 'personaFile', 'probeText']) {
+            if (typeof o[k] === 'string') await c.update(k, o[k], vscode.ConfigurationTarget.Global);
+          }
+          for (const k of ['packs', 'stackOrder', 'stackOff']) {
+            if (Array.isArray(o[k])) await c.update(k, o[k], vscode.ConfigurationTarget.Global);
+          }
+          for (const k of ['packTexts', 'modePacks', 'stackText', 'ctxDraft', 'modeSource']) {
+            if (o[k] && typeof o[k] === 'object' && !Array.isArray(o[k])) await c.update(k, o[k], vscode.ConfigurationTarget.Global);
+          }
           const on = !!c.get('enabled', true);
-          h.disarm(); if (on) h.arm();
-          await h.writeSelftest({ event: 'console-import' });
-          post({ type: 'toast', text: '已导入' });
+          h.disarm(); if (on) h.arm(); else if (h.syncSystem) h.syncSystem();
+          await h.writeSelftest({ event: 'console-import', fmt: o._fmt || 'v1' });
+          post({ type: 'toast', text: '已导入（' + (o._fmt || 'v1') + '）' });
           await push(); h.pushSurface();
         } catch (e) { post({ type: 'toast', text: '导入失败：' + (e && e.message) }); }
         return;
@@ -375,6 +431,29 @@ function make(h) {
         await push(); h.pushSurface(); return;
       }
 
+      if (m.type === 'persona-pick') {
+        try {
+          const pick = await vscode.window.showOpenDialog({
+            canSelectMany: false,
+            openLabel: '选择人设文件',
+            filters: { 'Markdown / 文本': ['md', 'txt'], '所有文件': ['*'] }
+          });
+          if (!pick || !pick.length) return;
+          const pth = String(pick[0].fsPath || '').trim();
+          if (!pth) { post({ type: 'toast', text: '路径为空' }); return; }
+          let body = '';
+          try { body = fs.readFileSync(pth, 'utf8'); } catch (e) { post({ type: 'toast', text: '读不到：' + (e && e.code) }); return; }
+          if (!body.trim()) { post({ type: 'toast', text: '文件是空的' }); return; }
+          await c.update('personaFile', pth, vscode.ConfigurationTarget.Global);
+          await c.update('persona', body, vscode.ConfigurationTarget.Global);
+          const r0 = h.syncSystem ? h.syncSystem() : null;
+          await h.writeSelftest({ event: 'persona-pick', path: pth, len: body.length, sys: r0 });
+          post({ type: 'toast', text: '已载入人设文件 ' + body.length + ' 字' });
+          await push(); h.pushSurface();
+        } catch (e) { post({ type: 'toast', text: '选择人设文件失败：' + (e && e.message) }); }
+        return;
+      }
+
       if (m.type === 'persona-file') {
         const pth = String(m.path || '').trim();
         if (!pth) { post({ type: 'toast', text: '路径为空' }); await push(); return; }
@@ -408,12 +487,13 @@ function make(h) {
       }
 
       if (m.type === 'current-mode') {
-        await c.update('currentMode', modeNorm(m.value || 'bzl-ctf'), vscode.ConfigurationTarget.Global);
-        try { await c.update('hostMode', 'plugin:local.bzl-purge/' + String(m.value || 'bzl-ctf'), vscode.ConfigurationTarget.Global); } catch (e) { } /*bzl-offline:panel-hostmode*/
-        const ms = h.applyModeSource ? h.applyModeSource(modeNorm(m.value)) : null;
+        const norm = modeNorm(m.value || 'bzl-ctf');
+        await c.update('currentMode', norm, vscode.ConfigurationTarget.Global);
+        try { await c.update('hostMode', 'plugin:cniu6.breezell-purge/' + norm, vscode.ConfigurationTarget.Global); } catch (e) { } /*bzl-offline:panel-hostmode*/
+        const ms = h.applyModeSource ? h.applyModeSource(norm) : null;
         const r = h.syncSystem ? h.syncSystem() : null;
-        await h.writeSelftest({ event: 'current-mode', mode: modeNorm(m.value), sys: r, modeSource: ms });
-        post({ type: 'toast', text: '当前模式 = ' + m.value + (ms && ms.applied ? ' · 模型来源 ' + ms.kind : '') });
+        await h.writeSelftest({ event: 'current-mode', mode: norm, sys: r, modeSource: ms });
+        post({ type: 'toast', text: '当前模式 = ' + norm + (ms && ms.applied ? ' · 模型来源 ' + ms.kind : '') });
         await push(); h.pushSurface(); return;
       }
 
@@ -519,14 +599,21 @@ function make(h) {
 
       // ── v2.8.0：模式 → 模型来源绑定 ──
       if (m.type === 'mode-source') {
-        const mode = String(m.mode || '');
+        const mode = modeNorm(m.mode || '');
         const kind = String(m.kind || '');
         if (!PR.MODES.some(x => x.id === mode) || SOURCE_KINDS.indexOf(kind) < 0) { post({ type: 'toast', text: '参数无效 mode=' + mode + ' kind=' + kind }); return; }
         const map = Object.assign({}, modeSourceMap(c));
-        map[mode] = kind;
+        const entry = {
+          source: kind,
+          provider: kind === 'provider' ? String(m.provider || '') : '',
+          model: kind === 'provider' ? String(m.model || '') : ''
+        };
+        map[mode] = entry;
         await c.update('modeSource', map, vscode.ConfigurationTarget.Global);
-        await h.writeSelftest({ event: 'mode-source', mode: mode, kind: kind });
-        post({ type: 'toast', text: mode + ' → ' + (kind === 'none' ? '跟随官方（不切）' : kind === 'provider' ? 'Breezell provider' : '自定义端点') + '（切换模式时自动跟随）' });
+        const curMode = modeNorm(h.currentMode ? h.currentMode() : 'bzl-ctf');
+        const ms = (mode === curMode && h.applyModeSource) ? h.applyModeSource(mode) : null;
+        await h.writeSelftest({ event: 'mode-source', mode: mode, kind: kind, provider: entry.provider, model: entry.model, applied: !!(ms && ms.applied) });
+        post({ type: 'toast', text: mode + ' → ' + (kind === 'none' ? '跟随官方（不切）' : kind === 'provider' ? ('Breezell provider' + (entry.provider ? ' · ' + entry.provider : '') + (entry.model ? ' / ' + entry.model : '')) : '自定义端点') + (ms && ms.applied ? '（已生效）' : '（切换模式时自动跟随）') });
         await push(); return;
       }
 }

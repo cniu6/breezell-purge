@@ -23,8 +23,8 @@
 | 项 | 实际值 |
 |---|---|
 | 插件 id | `cniu6.breezell-purge` |
-| 版本 | `3.3.16`（2026-12-24） |
-| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.3.16` |
+| 版本 | `3.4.0`（2026-12-29） |
+| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.4.0` |
 | 同机另一扩展 | `local.breezell-offline-3.6.10`（`BREEZELL_SUPPORTED_LIST` 到 1.4.757，1.4.765 上同样自停用：`.breezell-offline-deactivated`，补丁仍在磁盘；本插件自注入不依赖它） |
 | 声明权限（8 项） | `chat.intercept` `chat.read` `chat.events` `chat.approve` `chat.send` `models.request` `agent.hooks` `ui.contribute` |
 | 四模式 | `bzl-ctf@agent` `bzl-fast@agent` `bzl-ent@entanglement` `bzl-myth@myth`（3.3.0 起 BZL-Run → BZL-Fast） |
@@ -717,3 +717,10 @@ node --check      三根全 OK
 - 结果：`marks` 777 `whitelist 62 / hmLive 1 / hmGate 1 / cmdBridge 1 / approveAll 12`；`patch-verify` 全量 **85/93 ❌=0**；重启实测自检 `ok 11/11`、bench `8/8`、host 1.4.777。自检 `48/48 PASS`。
 - 成品：`breezell-purge-3.3.18.vsix` · 84617 B · 20 entries · sha256 `ee8077e4a36e4d798aa32ecc86526b39d87a0c59e44b26eca1e40744ffadb798`。
 - 修正复验（同日 `main` 追加）：修复 777 首轮补丁 4 处问题——每调用门 `"approved-by-bzl"` 四层嵌套 → 单层 `void 0` + `RULES` 幂等守卫；`_terminalDecision` `!0` → `"approve"`（并泛化命中 771/773，修复 `run_terminal_cmd` 失配）；`模式切换门(777形)` `/\$(\d+)/g` + `this.chat.plans.acceptAgentModeSwitch($4)` + 保留 `never` 跳过；`子代理模型自动` `!0&&($1!==!1)` → `!0`；`--revert` 顺序与解嵌套修复。复验：`marks` `771/773: approveAll 8`、`777: approveAll 9`（零重复注入、`approved-by-bzl` = 0），两轮 `patch-approve` 幂等；`patch-verify` 全量 **88/97 ❌=0**。
+
+## 34. 3.4.0 控制台视觉统一与前端配置修复（2026-12-29）
+
+- UI 统一：`ui/console.html` 对齐 `breezell-offline` 设计规范（`.wrap` 1180px / `.hd` 14px 青绿微渐变玻璃顶栏 + SVG 盾牌图标 / 粘性毛玻璃 `.tabs` + `:focus-visible` + `prefers-reduced-motion` / `.card` 12px + `.ico` 竖条 / `.tgl` 拨动开关 / 统一 `.btn` / 右下角浮动 `#toast`）；保留既有测试要求的精确 DOM ID 与更新按钮/对比文本逻辑。
+- Bug 修复：补建 `<section id="s-ctx">` 移入 `#ctxCard`、清理多余 `</div>` 与重复 `$('cStrip').onchange`、隔离 `#stackList` 与 `.plist[data-mode]` 拖拽、`persona-pick` 替代 `window.prompt`、`render(st)` 同步 `#inPersonaFile/#mPersonaFile` 并调用 `ctxRenderFields()`（150ms 防抖）与 `msRender()`；`dist/console.js` 去重 `injectRules`/`stripOn`、补齐 `state.ctx`、`providers[].models` 改字符串数组、`mode-source` 存对象、`grant` 遍历全 8 项权限、`current-mode` 写 `plugin:cniu6.breezell-purge/<mode>`、`export/import` 升至 `bzl-purge/2` 并兼容 v1；`dist/extension.js` 修复 `spaceState()` 读 `inj.cap || inj.max || 20000` 与 `applyModeSource()` 兼容历史字符串和对象。
+- 测试隔离：`tools/_v330_test.js` 已改用临时 `APPDATA` 目录，避免单测改动本机 `%APPDATA%\Breezell` 配置；`dist/*.js` 与内联脚本语法检查全过，自检 **61/61 PASS**。
+- 成品与装机：`breezell-purge-3.4.0.vsix` · `88018 B` · `20 entries` · sha256 `82d6e298d582ac86c368933e19af09dfc42fe846d62e13bb1ad2f7ab247d9d6b`；装机 `cniu6.breezell-purge-3.4.0` · 18 文件 · 235365 B · `extensions.json` 21 条（未重启 Breezell，未 git commit/push）。

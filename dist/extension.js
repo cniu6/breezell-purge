@@ -466,7 +466,7 @@ function spaceState() {
   const head = headFor(currentMode());
   const inj = getLastInject() || {};
   const len = Number(inj.len || 0);
-  const max = Number(inj.max || 20000);
+  const max = Number(inj.cap || inj.max || 20000);
   const on = !!cfg().get('enabled', true);
   const cur = currentMode();
   const modeObj = PR.MODES.filter(function (m) { return m.id === cur; })[0] || {};
@@ -551,8 +551,11 @@ let armWhy = '';
 function modeSourceMap() { const v = cfg().get('modeSource', {}) || {}; return (v && typeof v === 'object') ? v : {}; }
 function applyModeSource(mode) {
   const map = modeSourceMap();
-  const bind = map[String(mode || '')];
-  if (!bind || typeof bind !== 'object') return { ok: true, applied: false, why: 'no-binding' };
+  const raw = map[String(mode || '')];
+  if (!raw) return { ok: true, applied: false, why: 'no-binding' };
+  const isObj = typeof raw === 'object';
+  const bind = typeof raw === 'string' ? { source: raw } : (isObj ? raw : null);
+  if (!bind) return { ok: true, applied: false, why: 'no-binding' };
   const kind = String(bind.source || 'none');
   if (['endpoint', 'provider', 'none'].indexOf(kind) < 0) return { ok: false, why: 'bad-kind:' + kind };
   const f = bridgeCfgFile();
@@ -561,7 +564,7 @@ function applyModeSource(mode) {
   if (!o || typeof o !== 'object') return { ok: false, why: 'bad-json' };
   o.memory = o.memory || {};
   o.memory.modelSource = kind;
-  if (kind === 'provider') {
+  if (kind === 'provider' && isObj) {
     o.memory.provider = String(bind.provider || '');
     o.memory.model = String(bind.model || '');
   }
@@ -571,7 +574,7 @@ function applyModeSource(mode) {
     fs.writeFileSync(tmp, JSON.stringify(o, null, 2), 'utf8');
     fs.renameSync(tmp, f);
   } catch (e) { return { ok: false, why: 'write:' + (e && e.code) }; }
-  log('modeSource applied: ' + mode + ' -> ' + kind + (kind === 'provider' ? ' / ' + o.memory.provider + ' / ' + o.memory.model : ''));
+  log('modeSource applied: ' + mode + ' -> ' + kind + (kind === 'provider' ? ' / ' + (o.memory.provider || '') + ' / ' + (o.memory.model || '') : ''));
   return { ok: true, applied: true, kind: kind, provider: o.memory.provider || '', model: o.memory.model || '' };
 }
 
@@ -817,5 +820,5 @@ function deactivate() { disarm(); surface = null; }
 function getLastInject() { return lastInject; }
 module.exports = {
   normMode: normMode, MODE_ALIAS: MODE_ALIAS,
-  getLastInject: getLastInject, spaceState: spaceState, hostCompat: hostCompat, hostRuntimeInfo: hostRuntimeInfo, activate, deactivate, runRealTest, syncSystem };
+  getLastInject: getLastInject, spaceState: spaceState, hostCompat: hostCompat, hostRuntimeInfo: hostRuntimeInfo, applyModeSource: applyModeSource, activate, deactivate, runRealTest, syncSystem };
 
