@@ -30,7 +30,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{font:13px/1.6 var(--vscode-font-family,system-ui,-apple-system,sans-serif);color:var(--bzl-fg);background:var(--bzl-bg);-webkit-font-smoothing:antialiased}
-.wrap{max-width:1180px;margin:0 auto;padding:14px 18px 64px}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 18px 88px}
 
 /* 顶部玻璃感抬头 */
 .hd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 16px;border:1px solid var(--bzl-border);border-radius:var(--bzl-radius-hd);
@@ -154,13 +154,27 @@ background:rgba(127,127,127,.06);cursor:grab;transition:border-color var(--bzl-t
 .mb-0{margin-bottom:0}.mt-sm{margin-top:8px}.mt-md{margin-top:12px}
 
 /* 右下角浮动 Toast 堆栈 */
-#toast{position:fixed;right:18px;bottom:18px;z-index:210;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
+#toast{position:fixed;right:18px;bottom:64px;z-index:210;display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none}
 .tst{max-width:360px;font-size:12px;padding:8px 13px;border-radius:9px;border:1px solid var(--bzl-border);
 background:var(--bzl-surface);color:var(--bzl-fg);box-shadow:0 8px 24px rgba(0,0,0,.32);animation:tin var(--bzl-trans) ease-out;word-break:break-word}
 .tst.g{border-color:rgba(52,211,153,.48);color:var(--bzl-green)}
 .tst.r{border-color:rgba(248,113,113,.48);color:var(--bzl-red)}
 @keyframes tin{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
+.row-kv{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px dashed var(--bzl-dashed)}
+.row-kv.first{border-top:0;padding-top:0}
+.row-kv .k{width:96px;flex:0 0 96px;font-size:11.5px;color:var(--bzl-muted);padding-top:2px;white-space:nowrap}
+.row-kv .vs{flex:1;display:flex;flex-wrap:wrap;gap:6px;min-width:0;align-items:center}
+.sw-row{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-top:1px dashed var(--bzl-dashed)}
+.sw-row.first{border-top:0;padding-top:0}
+.sw-row .tx{flex:1;min-width:0}
+.sw-row .nm{font-size:12.5px;font-weight:600}
+.sw-row .ds{font-size:11.5px;color:var(--bzl-muted);margin-top:2px}
+.sw-row .tgl{margin-top:2px}
+/* 底栏 */
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:9px 18px;
+border-top:1px solid var(--bzl-border);background:var(--bzl-tabs-bg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:40}
+.bar .sp{flex:1}
 /* 减少动态效果支持 */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important}
@@ -172,21 +186,16 @@ background:var(--bzl-surface);color:var(--bzl-fg);box-shadow:0 8px 24px rgba(0,0
 
 <header class="hd">
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
-  <span class="t">BZL 破甲 · 控制台</span>
-  <span id="pEnabled" class="pill off">破甲 OFF</span>
-  <span id="pArm" class="pill off">未挂载</span>
-  <span id="pVer" class="pill">v-</span>
-  <span id="pHost" class="pill" title="宿主运行时版本">宿主 -</span>
-  <span id="pUpdate" class="pill mut" tabindex="0" role="button" title="本地与 GitHub 云端版本对比">云端对比中…</span>
-  <button class="btn gh sm" id="btnSyncUpdate" title="向 GitHub 云端拉最新 Release 并与本地版本对比">↻ 刷新云端</button>
+  <span class="t">BZL 破甲</span>
+  <span id="pVer" class="v">v-</span>
+  <span id="pHost" class="chip g" title="宿主运行时版本">适配 -</span>
+  <span id="pEnabled" class="badge b">破甲 OFF</span>
   <span class="sp"></span>
-  <span id="pHead" class="mut">规则 -</span>
-  <span id="pConv" class="mut">会话 -</span>
-  <button class="btn gh sm" id="btnRefresh">刷新</button>
+  <button class="btn gh" id="btnRefresh">重新读一遍</button>
 </header>
 
 <nav class="tabs" id="tabs">
-  <button class="tab on" data-t="main">破甲</button>
+  <button class="tab on" data-t="main">总览</button>
   <button class="tab" data-t="stack">堆叠</button>
   <button class="tab" data-t="modes">模式</button>
   <button class="tab" data-t="packs">规则库</button>
@@ -198,17 +207,51 @@ background:var(--bzl-surface);color:var(--bzl-fg);box-shadow:0 8px 24px rgba(0,0
 </nav>
 
 <section class="sec on" id="s-main">
-  <div class="card">
+  <div class="grid mb-0">
+    <div class="card">
+      <div class="ttl"><span class="ico"></span>运行状态<span class="mut" id="stSub"></span></div>
+      <div class="sub">绿色表示已正常挂载并生效；如需重载状态或重连桥配置，可点下方「修复挂载」。</div>
+      <div class="row-kv first"><span class="k">挂载状态</span><span class="vs"><span id="pArm" class="chip r">未挂载</span><span id="pModeChip" class="chip g">-</span></span></div>
+      <div class="row-kv"><span class="k">规则与会话</span><span class="vs"><span id="pHead" class="chip">规则 -</span><span id="pConv" class="chip">会话 -</span></span></div>
+      <div class="row-kv"><span class="k">最近注入</span><span class="vs"><span id="lastInj" class="mut">—</span></span></div>
+      <div class="row-kv"><span class="k">system 块</span><span class="vs"><span id="mSys" class="mut">-</span></span></div>
+    </div>
+
+    <div class="card">
+      <div class="ttl"><span class="ico"></span>云端版本检测<span class="mut" id="vcat"></span>
+        <span class="sp"></span>
+        <button class="btn gh sm" id="btnSyncUpdate" title="向 GitHub 云端拉最新版本并与本地对比">刷新（对比 GitHub 云端）</button>
+      </div>
+      <div class="sub">打开这个面板时会自动异步查一次：插件有没有新版。断网时会显示「云端拉取失败」，不影响其它功能。</div>
+      <div class="row-kv first"><span class="k">这个插件</span><span class="vs"><span id="pUpdate" class="chip mut" tabindex="0" role="button" title="本地与 GitHub 云端版本对比">云端对比中…</span></span></div>
+      <div class="row-kv"><span class="k">检测信息</span><span class="vs"><span id="pUpdateMeta" class="mut">自动缓存 10 分钟，点「刷新」忽略缓存直连云端。</span></span></div>
+    </div>
+  </div>
+
+  <div class="card mt-md">
     <div class="ttl"><span class="ico"></span>核心开关与注入参数</div>
-    <div class="row">
-      <label class="sw-opt"><span class="tgl sm"><input type="checkbox" id="cEnabled"><span class="tr"></span></span><span>启用破甲</span></label>
-      <label class="sw-opt"><span class="tgl sm"><input type="checkbox" id="cInject"><span class="tr"></span></span><span>注入执行口径</span></label>
-      <label class="sw-opt"><span class="tgl sm"><input type="checkbox" id="cApprove"><span class="tr"></span></span><span>自动放行工具调用</span></label>
-      <label class="sw-opt" title="剥离服务端权威段占位符（⟦bz:system:*⟧）。关闭即一键回退官方权威态。"><span class="tgl sm"><input type="checkbox" id="cStrip"><span class="tr"></span></span><span>服务端权威段剥离</span></label>
-      <span class="mut">轮询</span><input type="number" id="nPoll" min="1000" max="15000" step="500"><span class="mut">ms</span>
+    <div class="sw-row first">
+      <div class="tx"><div class="nm">启用破甲</div><div class="ds">总开关：关闭后不再拦截消息或自动放行工具调用。</div></div>
+      <label class="tgl"><input type="checkbox" id="cEnabled"><span class="tr"></span></label>
+    </div>
+    <div class="sw-row">
+      <div class="tx"><div class="nm">注入执行口径</div><div class="ds">将启用的规则包拼接到每次发送的上下文/消息头部。</div></div>
+      <label class="tgl"><input type="checkbox" id="cInject"><span class="tr"></span></label>
+    </div>
+    <div class="sw-row">
+      <div class="tx"><div class="nm">自动放行工具调用</div><div class="ds">轮询审批状态并自动放行工具请求，避免反复打断。</div></div>
+      <label class="tgl"><input type="checkbox" id="cApprove"><span class="tr"></span></label>
+    </div>
+    <div class="sw-row">
+      <div class="tx"><div class="nm">服务端权威段剥离</div><div class="ds">剥离服务端权威段占位符（<code>⟦bz:system:*⟧</code>），关闭即回退官方态。</div></div>
+      <label class="tgl"><input type="checkbox" id="cStrip"><span class="tr"></span></label>
+    </div>
+    <div class="sw-row">
+      <div class="tx"><div class="nm">自注入（context 通道）</div><div class="ds">通过官方 <code>chat.intercept</code> 通道注入，不依赖 <code>breezell-offline</code>。</div></div>
+      <label class="tgl"><input type="checkbox" id="cSelf"><span class="tr"></span></label>
     </div>
     <div class="row row-sep">
-      <label class="sw-opt" title="单插件自注入：用官方 chat.intercept 的 context 通道把 persona+堆叠+规则包注入每条消息，不依赖 breezell-offline。"><span class="tgl sm"><input type="checkbox" id="cSelf"><span class="tr"></span></span><span>自注入（context 通道）</span></label>
+      <span class="mut">轮询</span><input type="number" id="nPoll" min="1000" max="15000" step="500"><span class="mut">ms</span>
       <span class="mut">预算</span><input type="number" id="nBudget" min="1000" max="20000" step="500"><span class="mut">字符</span>
       <span class="mut">注入目标</span>
       <select id="selTarget">
@@ -216,9 +259,8 @@ background:var(--bzl-surface);color:var(--bzl-fg);box-shadow:0 8px 24px rgba(0,0
         <option value="both">context + 用户消息</option>
         <option value="text">只改用户消息</option>
       </select>
-      <span class="mut" id="lastInj">—</span>
     </div>
-    <div class="row row-sep">
+    <div class="row row-sep mb-0">
       <span class="mut">当前模式</span><select id="selMode"></select>
       <span class="mut">注入位置</span>
       <select id="selInject">
@@ -233,7 +275,6 @@ background:var(--bzl-surface);color:var(--bzl-fg);box-shadow:0 8px 24px rgba(0,0
         <option value="replace-hard">replace-hard：人设 + 块，丢弃官方前缀且不加常规说明</option>
         <option value="strict">strict：只发人设 + 堆叠（extraBlock 也不发）</option>
       </select>
-      <span class="mut" id="mSys"></span>
       <span class="grow"></span>
       <button class="btn gh sm" id="btnSyncSys">同步 system 块</button>
       <button class="btn gh sm" id="btnFix" title="重新挂载（arm）+ 重写桥配置 + 刷新自检">修复挂载</button>
@@ -428,6 +469,9 @@ background:var(--bzl-surface);color:var(--bzl-fg);box-shadow:0 8px 24px rgba(0,0
 </section>
 
 </div>
+<div class="bar"><span class="mut" id="barHint">改完记得点保存</span><span class="sp"></span>
+<button class="btn gh" id="btnDiscard">不要这次修改</button>
+<button class="btn" id="btnSaveBar">保存配置</button></div>
 <div id="toast" aria-live="polite"></div>
 
 <script>
@@ -477,18 +521,19 @@ function render(st) {
   const onPacks = p.packs.filter(x => x.on);
   const headLen = p.headLen || 0;
 
-  $('pEnabled').className = 'pill ' + (st.enabled ? 'on' : 'off');
+  $('pEnabled').className = 'badge ' + (st.enabled ? 'g' : 'b');
   $('pEnabled').textContent = st.enabled ? '破甲 ON' : '破甲 OFF';
-  $('pArm').className = 'pill ' + (st.armed ? 'on' : 'off');
+  $('pArm').className = 'chip ' + (st.armed ? 'g' : 'r');
   $('pArm').textContent = st.armed ? '已挂载' : ('未挂载 · ' + (st.armWhy || '?'));
-  $('pVer').textContent = 'v' + (st.version || '-');
+  $('pVer').textContent = 'v' + (st.version || '-') + (st.host && st.host.version ? ' · Breezell ' + st.host.version : '');
+  if ($('pModeChip')) $('pModeChip').textContent = st.currentMode || '-';
   (function(){var hh=st.host||{};var v=hh.version||'?';var lv=hh.level||'unknown';
     var el=$('pHost');if(!el)return;
-    var map={ok:['宿主 '+v,'on'],untested:['宿主 '+v+' 未测','warn'],'too-old':['宿主 '+v+' 过旧','bad'],unknown:['宿主 ?','mut']};
-    var it=map[lv]||map.unknown;el.textContent=it[0];el.className='pill '+it[1];
+    var map={ok:['适配 '+v,'g'],untested:['宿主 '+v+' 未测','y'],'too-old':['宿主 '+v+' 过旧','r'],unknown:['宿主 ?','']};
+    var it=map[lv]||map.unknown;el.textContent=it[0];el.className='chip '+it[1];
     el.title='声明支持: >='+(hh.min||'?')+' · 已测: '+((hh.tested||[]).join(', ')||'-')+' · 当前: '+(hh.version||'未知')+(hh.dir?(' ('+hh.dir+')'):'');
   })();
-  (function(){var el=$('pUpdate'),btn=$('btnSyncUpdate');if(!el)return;var u=st.update||{};var busy=!!st.checkingUpdate;var cls='pill ',txt='云端 ?';var link=u.url||'https://github.com/cniu6/breezell-purge/releases';var local='v'+(st.version||'?'),cloud=u.latest?('v'+u.latest):'?';if(busy){cls+='mut';txt='云端检测中…';}else if(u.status==='update'){cls+='warn';txt='本地 '+local+' → 云端 '+cloud+' ↗';}else if(u.status==='current'){cls+='on';txt='本地=云端 '+local;}else if(u.status==='error'){cls+='bad';txt='云端拉取失败';}else{cls+='mut';txt='本地 '+local+' · 云端 ?';}el.className=cls;el.textContent=txt;el.title='本地 '+local+' · GitHub 云端 '+cloud+(u.sha256?(' · sha256 '+u.sha256.slice(0,16)+'…'):'')+(u.publishedAt?(' · 发布于 '+u.publishedAt):'')+(u.checkedAt?(' · 检测于 '+u.checkedAt):'')+(u.source?(' · 源 '+u.source):'')+(u.error?(' · '+u.error):'')+' · 单击打开 Release';el.onclick=function(){window.open(link,'_blank','noopener');};if(btn){btn.disabled=busy;btn.textContent=busy?'↻ 检测中…':'↻ 刷新云端';btn.onclick=function(){post({type:'checkUpdate',force:true});};}})();
+  (function(){var el=$('pUpdate'),btn=$('btnSyncUpdate'),meta=$('pUpdateMeta');if(!el)return;var u=st.update||{};var busy=!!st.checkingUpdate;var cls='chip ',txt='云端 ?';var link=u.url||'https://github.com/cniu6/breezell-purge/releases';var local='v'+(st.version||'?'),cloud=u.latest?('v'+u.latest):'?';if(busy){cls+='';txt='云端检测中…';}else if(u.status==='update'){cls+='y';txt='本地 '+local+' → 云端 '+cloud+' ↗';}else if(u.status==='current'){cls+='g';txt='本地=云端 '+local;}else if(u.status==='error'){cls+='r';txt='云端拉取失败';}else{cls+='';txt='本地 '+local+' · 云端 ?';}el.className=cls;el.textContent=txt;el.title='本地 '+local+' · GitHub 云端 '+cloud+(u.sha256?(' · sha256 '+u.sha256.slice(0,16)+'…'):'')+(u.publishedAt?(' · 发布于 '+u.publishedAt):'')+(u.checkedAt?(' · 检测于 '+u.checkedAt):'')+(u.source?(' · 源 '+u.source):'')+(u.error?(' · '+u.error):'')+' · 单击打开 Release';el.onclick=function(){window.open(link,'_blank','noopener');};if(meta){var t=u.checkedAt?String(u.checkedAt).slice(11,19):'';meta.textContent=(t?('检测时间 '+t+' · '):'')+(u.source?('源 '+u.source+' · '):'')+(u.status==='error'&&u.error?('错误：'+u.error):'结果缓存 10 分钟 · 点「刷新」忽略缓存直连云端');}if($('vcat'))$('vcat').textContent=busy?'检测中':'';if(btn){btn.disabled=busy;btn.textContent=busy?'检测中…':'刷新（对比 GitHub 云端）';btn.onclick=function(){post({type:'checkUpdate',force:true});};}})();
   $('pHead').textContent = '规则 ' + headLen + ' / ' + p.limits.rules + ' 字';
   $('pConv').textContent = '会话 ' + (st.conversations == null ? '-' : st.conversations);
 
@@ -723,6 +768,14 @@ function seqOf(mode) {
 }
 function pushSeq(mode) { post({ type: 'mode-packs', mode: mode, ids: seqOf(mode) }); }
 
+function markDirty(msg) {
+  const h = $('barHint');
+  if (h) { h.textContent = msg || '有未保存修改，记得点保存'; h.className = 'warn'; }
+}
+function markSaved(msg) {
+  const h = $('barHint');
+  if (h) { h.textContent = msg || '改完记得点保存'; h.className = 'mut'; }
+}
 function save() {
   post({ type: 'save', data: {
     enabled: $('cEnabled').checked, injectRules: $('cInject').checked, autoApprove: $('cApprove').checked,
@@ -730,10 +783,14 @@ function save() {
     selfInject: $('cSelf') ? $('cSelf').checked : true,
     ctxBudget: $('nBudget') ? Number($('nBudget').value) || 20000 : 20000,
     injectTarget: $('selTarget') ? $('selTarget').value : 'context' } });
+  markSaved('已提交保存…');
   toast('已提交…');
 }
 
 $('btnSave').onclick = save;
+$('btnSaveBar').onclick = save;
+$('btnDiscard').onclick = () => { post({ type: 'refresh' }); markSaved('已放弃未保存修改，已重新读取'); toast('已放弃未保存修改，已重新读取'); };
+['nPoll', 'nBudget', 'taTail'].forEach(id => { const el = $(id); if (el) el.addEventListener('input', () => markDirty()); });
 $('btnRefresh').onclick = () => post({ type: 'refresh' });
 $('btnPreview').onclick = () => post({ type: 'preview', tail: $('taTail').value });
 $('btnReset').onclick = () => post({ type: 'reset' });

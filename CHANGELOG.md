@@ -2,6 +2,16 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.4.1 — 2026-12-29
+
+**控制台全面对齐 `breezell-offline` 视觉与底栏保存体验 + 修复云端版本检测拉取失败。**
+
+- **云端版本检测修复（`dist/update.js`）**：真因是原首选 `gh-api` 触发 HTTP 403 限流、`gh-proxy` / `gh-proxy2` 均超时；改为 jsDelivr 镜像优先（`gcore.jsdelivr.net` → `cdn.jsdelivr.net` → `fastly.jsdelivr.net` 读取 `package.json`），回退 `gh-api` 与 `gh-proxy`，单源超时 6s、缓存 TTL 10 分钟且跳过 `status === 'error'` 脏缓存。实测 `jsdelivr-gcore` 约 1s 返回。
+- **双控制台视觉与保存底栏完全对齐（`ui/console.html`）**：
+  - 顶栏 `.hd`、粘性页签 `.tabs`（首项 `总览`）、2 列 `.grid`（`运行状态` + `云端版本检测` 独立卡片含 `#pUpdate` / `#btnSyncUpdate`）、`.row-kv` 与 `.sw-row` 纵向拨动开关完全对齐 `breezell-offline`。
+  - 新增固定底部保存栏 `.bar`（`改完记得点保存` | `不要这次修改` | `保存配置`），同步调整 `.wrap` `padding-bottom: 88px` 与 `#toast` `bottom: 64px` 防止遮挡；输入 `#nPoll` / `#nBudget` / `#taTail` 自动提示未保存状态，点击「不要这次修改」向后端发 `refresh` 还原。
+- **测试与产物**：`ui/console.html` 内联脚本语法与标签配平检查通过；`dist/update.js` 语法检查通过；`tools/_v330_test.js` **61/61 PASS**；成品 `breezell-purge-3.4.1.vsix` · `89241 B` · `20 entries` · sha256 `3a4a3eefe1d907192cabc42a7b6cc076b6b196412b292595f6f350fae651b204`；装机 `cniu6.breezell-purge-3.4.1`（18 文件 · `240185 B` · `extensions.json` 21 条）。
+
 ## 3.4.0 — 2026-12-29
 
 **控制台统一 Breezell Box 视觉规范 + 前端 / 配置 / 数据结构 Bug 全量修复（纯工程重构，未修改核心注入策略与宿主补丁脚本）。**
