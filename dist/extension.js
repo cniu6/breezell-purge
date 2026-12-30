@@ -458,8 +458,19 @@ function __hasSpaces() {
 let __spaceTimer = null;
 let lastSelf = null;
 function cachedSelf() { if (lastSelf) return lastSelf; try { return JSON.parse(fs.readFileSync(selftestFile(), 'utf8')) || {}; } catch (e) { return {}; } }
+let __spaceHasBlocks = null;
 function spaceState() {
   try { if (!__hasSpaces()) return false; } catch (e) { return false; }
+  if (__spaceHasBlocks === null) {
+    __spaceHasBlocks = false;
+    try {
+      const sp = ((((JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).contributes || {}).breezell || {}).ui || {}).spaces) || [];
+      for (const s of sp) {
+        if (s && s.id === SPACE_ID) __spaceHasBlocks = (s.pages || []).some(p => Array.isArray(p.blocks) && p.blocks.length > 0);
+      }
+    } catch (e) { }
+  }
+  if (!__spaceHasBlocks) return false;
   const b = B();
   if (!b || !b.ui || typeof b.ui.setState !== 'function') return false;
   const h = hostCompat();
@@ -525,8 +536,8 @@ async function grantAll() {
 }
 function spaceTick() {
   if (__spaceTimer) return;
+  if (!spaceState()) return;
   __spaceTimer = setInterval(function () { try { spaceState(); } catch (e) { } }, 30000);
-  try { spaceState(); } catch (e) { }
 }
 
 function pushSurface() {

@@ -2,6 +2,15 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.4.2 — 2026-12-30
+
+**适配宿主 `1.4.779` + 消除 `ui.setState("bzl")` 警告刷屏 + 泛化审批补丁 2 处跨版本形参。**
+
+- 宿主 `1.4.779`（`hot-runtime\1.4.779-ac61a9b13385`，zip sha256 `ac61a9b13385ee344d218a187aa7dd56b514f78b19e9af0481c9b927ebf26441`，70,190,579 B），已先离线 `3.6.22` 后 `patch-all` + `patch-base-white --all` 完整落点并切 `current.json`（`previousVersion 1.4.777`）。
+- `tools/patch-approve.js` 泛化 2 处改名落点：`团队门(777形)` 由写死 `e7e(o,i)` 改为正则泛化匹配 `k7e(r,i)`；`每调用门(777形)` 由写死参数 `r` 改为负向后顾 `(?<!\?void 0:\()` 正则匹配参数 `o` 并防重复嵌套。
+- `dist/extension.js`：`spaceState()` 检查 `package.json` 是否声明 `blocks`，纯 `frame` 空间跳过 `ui.setState("bzl")` 且 `spaceTick()` 不再启动 30s 无效定时器，消除 `renderer.log` 每 30s 一条的 `no block of space "bzl"` 警告（实测单窗口已累计 1,298 条）。
+- 测试与产物：`tools/_v330_test.js` 新增 `1.4.779` 与静音断言，**62/62 PASS**；成品 `breezell-purge-3.4.2.vsix` · `89267 B` · `20 entries` · sha256 `a86e7ad32ab2a5b076e4c1c09aab15d6387b6bdc0605cc35b67027709cd58a9e`；装机 `cniu6.breezell-purge-3.4.2`（18 文件 · `240541 B` · `extensions.json` 21 条）。
+
 ## 3.4.1 — 2026-12-29
 
 **控制台全面对齐 `breezell-offline` 视觉与底栏保存体验 + 修复云端版本检测拉取失败。**

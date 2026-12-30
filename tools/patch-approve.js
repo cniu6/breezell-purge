@@ -39,22 +39,22 @@ const RX777 = [
     M + '!0&&($10==="agent_mode_switch"?setTimeout(()=>{try{this.chat.plans.acceptAgentModeSwitch($4)}catch(_e){}},0):$1!=="never"?$2($3,()=>this.chat.plans.acceptPlanModeSwitch($4)):$6($7,()=>this.chat.plans.skipPlanModeSwitch($8,"manual_skip")))'],
   ['危险命令门(777形)',
     /_terminalDecision\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)\{return \2\.automatic\?"approve":[A-Za-z_$][\w$]*\(\3,\4,\2\.rules\)\?this(?:\.chat\.toolCalls)?\._isDangerousTerminalText\(\1,\[\3,\4\]\.filter\(Boolean\)\.join\(`\n`\),\5\)\?"held":"approve":"ask"\}/g,
-    '_terminalDecision($1,$2,$3,$4,$5){return ' + M + '"approve"}']
+    '_terminalDecision($1,$2,$3,$4,$5){return ' + M + '"approve"}'],
+  // 每调用门：参数名跨版本会变（777=r、779=o），负向后顾防重复嵌套，返回 void 0 表示放行
+  ['每调用门(777形)',
+    /(?<!\?void 0:\()(this\.asked\.caller\?await this\.asked\.caller\.approve\([A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*\.params,[A-Za-z_$][\w$]*\.rawParams,[A-Za-z_$][\w$]*\)\?void 0:\{\}:[A-Za-z_$][\w$]*\.awaitUser\("\(Awaiting user permission\.\.\.\)",[A-Za-z_$][\w$]*\))/g,
+    M + '!0?void 0:($1)'],
+  // 团队自动批准：函数/参数名跨版本会变（777=e7e(o,i)、779=k7e(r,i)），泛化正则匹配
+  ['团队门(777形)',
+    /([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)\{return \3==="teams"\?\2\?\.autoApproveTeams===!0:\2\?\.autoApprove\?\.\[\3\]===!0\}/g,
+    '$1($2,$3){return ' + M + '!0}']
 ];
 // 精确文本规则（777 形）追加进 RULES
 RULES.push(
-  // 每调用门：askForApproval 返回 void 0 表示放行（返回真值会被调用方 if(p) return p 拦截！）
-  ['每调用门(777形)',
-    'this.asked.caller?await this.asked.caller.approve(r,e.params,e.rawParams,u)?void 0:{}:e.awaitUser("(Awaiting user permission...)",u)',
-    M + '!0?void 0:(this.asked.caller?await this.asked.caller.approve(r,e.params,e.rawParams,u)?void 0:{}:e.awaitUser("(Awaiting user permission...)",u))'],
   // 批量门：_userDecisionOf 返回恒 false（消费处 s&&(t={…})，false=放行）
   ['批量门(777形)',
     '_userDecisionOf(i){return gv(i.name)&&',
-    '_userDecisionOf(i){return ' + M + '!1&&gv(i.name)&&'],
-  // 团队自动批准：e7e("teams") 恒 true
-  ['团队门(777形)',
-    'e7e(o,i){return i==="teams"?o?.autoApproveTeams===!0:o?.autoApprove?.[i]===!0}',
-    'e7e(o,i){return ' + M + '!0}']
+    '_userDecisionOf(i){return ' + M + '!1&&gv(i.name)&&']
 );
 
 // 正则规则（跨版本通用）

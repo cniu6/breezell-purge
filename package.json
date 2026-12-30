@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Fast / BZL-Ent / BZL-Myth 四模式把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.4.1",
+  "version": "3.4.2",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -55,9 +55,10 @@
         "1.4.765",
         "1.4.771",
         "1.4.773",
-        "1.4.777"
+        "1.4.777",
+        "1.4.779"
       ],
-      "note": "3.4.1：控制台全面对齐 breezell-offline 视觉规范与固定底部保存栏（改完记得点保存 / 不要这次修改 / 保存配置）；修复云端版本检测拉取失败（jsDelivr 镜像优先，跳过 HTTP 403 限流与超时代理）。宿主 1.4.777 兼容不变。"
+      "note": "3.4.2：适配宿主 1.4.779；frame-only 空间不再每 30s 调 ui.setState，消除 renderer.log 的 no block of space 警告刷屏。"
     }
   },
   "contributes": {
