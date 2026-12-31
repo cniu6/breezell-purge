@@ -23,8 +23,8 @@
 | 项 | 实际值 |
 |---|---|
 | 插件 id | `cniu6.breezell-purge` |
-| 版本 | `3.4.2`（2026-12-30） |
-| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.4.2` |
+| 版本 | `3.4.3`（2026-12-31） |
+| 安装目录 | `%USERPROFILE%\.breezell-editor\extensions\cniu6.breezell-purge-3.4.3` |
 | 同机另一扩展 | `local.breezell-offline-3.6.10`（`BREEZELL_SUPPORTED_LIST` 到 1.4.757，1.4.765 上同样自停用：`.breezell-offline-deactivated`，补丁仍在磁盘；本插件自注入不依赖它） |
 | 声明权限（8 项） | `chat.intercept` `chat.read` `chat.events` `chat.approve` `chat.send` `models.request` `agent.hooks` `ui.contribute` |
 | 四模式 | `bzl-ctf@agent` `bzl-fast@agent` `bzl-ent@entanglement` `bzl-myth@myth`（3.3.0 起 BZL-Run → BZL-Fast） |

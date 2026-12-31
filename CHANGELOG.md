@@ -2,6 +2,14 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.4.3 — 2026-12-31
+
+**适配宿主 `1.4.780`（全模式/Myth 复核无漂移）+ 泛化 `批量门(777形)` 跨版本函数名。**
+
+- 宿主 `1.4.780`（`hot-runtime\1.4.780-ad10348b3ade`，zip sha256 `ad10348b3ade15f0eb21daf3a10a3057ed23869cb7ee3d3342169c921fb24264`，70,203,720 B），已按「先离线 `3.6.23` 后 `repatch-wb` + `patch-approve` + `patch-base-white --all`」完成全部 6 根落点并切 `current.json`（`previousVersion 1.4.779`）。
+- 审批脚本泛化：`1.4.780` 将 `_userDecisionOf` 内的 `gv(i.name)` 改名为 `fv(i.name)`，团队门改为 `_Ke(r,i)`。`tools/patch-approve.js` 将 `批量门(777形)` 移入 `RX777` 正则通配函数名与参数名，连跑两遍验证完全幂等。
+- 验收：`marks.js` 在 `1.4.780` 为 `whitelist=62 / hmLive=1 / hmGate=1 / cmdBridge=1 / approveAll=9` 无重复注入；`patch-verify.js` 全量 **128/141 ❌=0**；`tools/_v330_test.js` **63/63 PASS**；成品 `breezell-purge-3.4.3.vsix` · `89233 B` · `20 entries` · sha256 `232fac74fb9122bdcbc29937da253823211f6c9f634d39886b170d0c569306ca`；装机 `cniu6.breezell-purge-3.4.3`（18 文件 · `240511 B` · `extensions.json` 21 条）。
+
 ## 3.4.2 — 2026-12-30
 
 **适配宿主 `1.4.779` + 消除 `ui.setState("bzl")` 警告刷屏 + 泛化审批补丁 2 处跨版本形参。**

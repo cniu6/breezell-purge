@@ -44,18 +44,15 @@ const RX777 = [
   ['每调用门(777形)',
     /(?<!\?void 0:\()(this\.asked\.caller\?await this\.asked\.caller\.approve\([A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*\.params,[A-Za-z_$][\w$]*\.rawParams,[A-Za-z_$][\w$]*\)\?void 0:\{\}:[A-Za-z_$][\w$]*\.awaitUser\("\(Awaiting user permission\.\.\.\)",[A-Za-z_$][\w$]*\))/g,
     M + '!0?void 0:($1)'],
-  // 团队自动批准：函数/参数名跨版本会变（777=e7e(o,i)、779=k7e(r,i)），泛化正则匹配
+  // 团队自动批准：函数/参数名跨版本会变（777=e7e(o,i)、779=k7e(r,i)、780=_Ke(r,i)），泛化正则匹配
   ['团队门(777形)',
     /([A-Za-z_$][\w$]*)\(([A-Za-z_$][\w$]*),([A-Za-z_$][\w$]*)\)\{return \3==="teams"\?\2\?\.autoApproveTeams===!0:\2\?\.autoApprove\?\.\[\3\]===!0\}/g,
-    '$1($2,$3){return ' + M + '!0}']
-];
-// 精确文本规则（777 形）追加进 RULES
-RULES.push(
-  // 批量门：_userDecisionOf 返回恒 false（消费处 s&&(t={…})，false=放行）
+    '$1($2,$3){return ' + M + '!0}'],
+  // 批量门：_userDecisionOf 返回恒 false（函数名跨版本会变：777/779=gv、780=fv）
   ['批量门(777形)',
-    '_userDecisionOf(i){return gv(i.name)&&',
-    '_userDecisionOf(i){return ' + M + '!1&&gv(i.name)&&']
-);
+    /_userDecisionOf\(([A-Za-z_$][\w$]*)\)\{return ([A-Za-z_$][\w$]*)\(\1\.name\)&&/g,
+    '_userDecisionOf($1){return ' + M + '!1&&$2($1.name)&&']
+];
 
 // 正则规则（跨版本通用）
 const RX = [
