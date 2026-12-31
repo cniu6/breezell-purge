@@ -2,7 +2,7 @@
   "name": "breezell-purge",
   "displayName": "BZL 破甲",
   "description": "Breezell 单插件自注入：BZL-CTF / BZL-Fast / BZL-Ent / BZL-Myth 四模式把人设+堆叠+规则包注入每条消息的 context（≤20000 字符），不依赖其他扩展",
-  "version": "3.4.3",
+  "version": "3.4.4",
   "publisher": "cniu6",
   "license": "Apache-2.0",
   "engines": {
@@ -57,9 +57,10 @@
         "1.4.773",
         "1.4.777",
         "1.4.779",
-        "1.4.780"
+        "1.4.780",
+        "1.4.781"
       ],
-      "note": "3.4.3：适配宿主 1.4.780（含全模式/Myth 复核与全部 6 根校验通过）。"
+      "note": "3.4.4：适配宿主 1.4.781（VS Code 1.151.1 底座升级；全模式/Myth 复核无漂移，全部 7 根校验通过）。"
     }
   },
   "contributes": {

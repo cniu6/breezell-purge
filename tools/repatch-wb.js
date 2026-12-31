@@ -157,15 +157,12 @@ const log = [];
 (() => {
   const MARK = '/*bzl-offline:myth-reuse*/';
   if (s.includes(MARK)) return log.push('myth 特效: 已存在');
-  // 1.4.756 起变量名整体换了（753: Ae/Be/ye/J/Z → 756: _e/ye/Re/X/te），所以锚点用正则捕获，
+  // 1.4.756 起变量名整体换了（781 起连 featureName 变量也从 x 变成 I），所以锚点全部用正则捕获，
   // 再用同组件里的服务访问器与线程变量拼兜底。判定仍然是「chat 视图 && 非图片模式 && selected==="myth"」。
-  const reFx = /([A-Za-z_$][\w$]*)=x==="Chat"&&!([A-Za-z_$][\w$]*)&&([A-Za-z_$][\w$]*)\.selected==="myth"/;
+  const reFx = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)==="Chat"&&!([A-Za-z_$][\w$]*)&&([A-Za-z_$][\w$]*)\.selected==="myth"/;
   let m = reFx.exec(s);
-  // 1.4.771/1.150.0 起前面多了可用服务访问器与线程变量，判定改为
-  //   mt=x==="Chat"&&!rt&&et.selected==="myth"，其中 et=ZRi() 而非 onDidChangeState 回调。
-  // 若安置信访问器，退而匹配任意 <acc>=<fn>() 后紧跟的 Chat 渲染期容器里的 myth 判定。
   if (!m) {
-    const reFx2 = /([A-Za-z_$][\w$]*)=x==="Chat"&&!([A-Za-z_$][\w$]*)&&([A-Za-z_$][\w$]*)\.selected==="myth"/g;
+    const reFx2 = /([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*)==="Chat"&&!([A-Za-z_$][\w$]*)&&([A-Za-z_$][\w$]*)\.selected==="myth"/g;
     const all = [...s.matchAll(reFx2)];
     if (all.length) m = all[all.length - 1];
   }
@@ -188,7 +185,7 @@ const log = [];
     th = reTh2 ? reTh2[1] : null;
   }
   if (!cfg || !th) return log.push('myth 特效: MISS（cfg=' + cfg + ' thread=' + th + '）');
-  const rep = `${m[1]}=x==="Chat"&&!${m[2]}&&(${m[3]}.selected==="myth"||${MARK}` +
+  const rep = `${m[1]}=${m[2]}==="Chat"&&!${m[3]}&&(${m[4]}.selected==="myth"||${MARK}` +
     `(function(){try{var _m="";try{var _cm=${cfg}.get("IChatThreadService").composerModeOf(${th});_m=String(_cm&&_cm.pluginMode||"")}catch(_e1){}` +
     `if(!/\\/bzl-myth$/.test(_m)){var _h=globalThis.BreezellOffline&&globalThis.BreezellOffline.__hm;_m=String(_h||"")}` +
     `if(!/\\/bzl-myth$/.test(_m)){var _cs=${cfg}.get("IConfigurationService");_m=_cs?String(_cs.getValue("breezell.plugins.activeMode")||""):""}` +

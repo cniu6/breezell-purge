@@ -2,6 +2,14 @@
 
 所有改动按「真因 → 修法」记录，方便对着宿主升级时回溯。
 
+## 3.4.4 — 2027-01-01
+
+**适配宿主 `1.4.781`（VS Code `1.151.1`）+ 泛化 Myth 输入框特效的 `featureName` 变量名。**
+
+- 宿主 `1.4.781`（`hot-runtime\1.4.781-de90fc987919`，zip sha256 `de90fc98791924cf68def2f44167a1f325faef3074df378244c92e30d5ad4462`，70,321,206 B），已按「先离线 `3.6.24` 后 `repatch-wb` + `patch-approve` + `patch-base-white --all`」完成全部 7 根落点并切 `current.json`（`previousVersion 1.4.780`）。
+- `tools/repatch-wb.js` 第 5 段泛化：`1.4.781` 将 Myth 输入框特效判定里的 `featureName` 变量从 `x` 改名为 `I`（`At=I==="Chat"&&!vt&&tt.selected==="myth"`）；改为捕获组 `([A-Za-z_$][\w$]*)==="Chat"` 并在替换串中回填 `$2`。
+- 验收：`marks.js` 在 `1.4.781` 为 `whitelist=62 / hmLive=1 / hmGate=1 / cmdBridge=1 / approveAll=9` 无重复注入；`patch-verify.js` 全量 **148/163 ❌=0**；`tools/_v330_test.js` **64/64 PASS**；成品 `breezell-purge-3.4.4.vsix` · `89262 B` · `20 entries` · sha256 `a2da31c1fd2741c2c2959806c6cd9a8d1303120201c003c1e963c97e1c83c643`；装机 `cniu6.breezell-purge-3.4.4`（18 文件 · `240567 B` · `extensions.json` 21 条）。
+
 ## 3.4.3 — 2026-12-31
 
 **适配宿主 `1.4.780`（全模式/Myth 复核无漂移）+ 泛化 `批量门(777形)` 跨版本函数名。**
